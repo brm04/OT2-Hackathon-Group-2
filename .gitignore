@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.pyc
+
+# Virtual environment
+.venv/
+venv/
+
+# Mac system files
+.DS_Store
+
+# VS Code personal settings (optional)
+.vscode/
