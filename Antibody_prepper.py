@@ -21,11 +21,11 @@ B2,12.0
 
 # read labware
 def run(protocol: protocol_api.ProtocolContext):
-    tips = protocol.load_labware("opentrons_96_tiprack_300ul", 1)
-    reservoir = protocol.load_labware('nest_12_reservoir_15ml',2) # containing diluent in A1
+    tips = protocol.load_labware("geb_96_tiprack_1000ul", 1)
+    reservoir = protocol.load_labware('nest_12_reservoir_22ml',2) # containing diluent in A1
     stock_solutions = protocol.load_labware("opentrons_24_tuberack_nest_1.5ml_screwcap", 3)
     working_solutions = protocol.load_labware("opentrons_24_tuberack_nest_1.5ml_screwcap", 4)
-    left_pipette = protocol.load_instrument("p300_single_gen2", "left", tip_racks=[tips])
+    left_pipette = protocol.load_instrument("p1000_single_gen2", "left", tip_racks=[tips])
 
     # read the csv data into a list 
     csv_data = csv_raw.splitlines()[1:] # Discard the blank first line.
@@ -41,7 +41,7 @@ def run(protocol: protocol_api.ProtocolContext):
 
     # set the working concentration to 3 mg/ml in 1 mL working solutions
     working_concentration = 3.0 
-    working_volume_uL = 300.0
+    working_volume_uL = 1000.0
 
     # associate each tube coordinate with its concentration
     for row in csv_rows:
