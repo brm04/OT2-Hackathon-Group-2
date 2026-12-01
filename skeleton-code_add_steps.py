@@ -1,6 +1,7 @@
 from typing import Any, cast
 
 from opentrons import protocol_api
+from opentrons import types
 
 metadata = {
     "protocolName": "High-throughput enzyme-antibody probe conjugation",
@@ -144,8 +145,8 @@ ROOM_TEMP_C = 22
 COLD_TEMP_C = 4
 
 # Linker ratio: 1 µL Linker 2 per 10 µL Linker 1
-LINKER1_PARTS = 10
-LINKER2_PARTS = 1
+LINKER1_RATIO = 10
+LINKER2_RATIO = 1
 
 # Linker volume per µg of antibody
 LINKER_UL_PER_UG_ANTIBODY = 1.0
@@ -260,8 +261,8 @@ def run(protocol: protocol_api.ProtocolContext):
     # Calculate volumes required
     linker_per_sample = [params.antibody_ug * LINKER_UL_PER_UG_ANTIBODY] * n
     linker_total = sum(linker_per_sample) * OVERAGE
-    linker1_vol = round(linker_total * LINKER1_PARTS / (LINKER1_PARTS + LINKER2_PARTS), 2)
-    linker2_vol = round(linker_total * LINKER2_PARTS / (LINKER1_PARTS + LINKER2_PARTS), 2)
+    linker1_vol = round(linker_total * LINKER1_RATIO / (LINKER1_RATIO + LINKER2_RATIO), 2)
+    linker2_vol = round(linker_total * LINKER2_RATIO / (LINKER1_RATIO + LINKER2_RATIO), 2)
 
     # Define specific helpers
 
@@ -276,9 +277,45 @@ def run(protocol: protocol_api.ProtocolContext):
         f"STEP 1: Linker mix ({linker1_vol} µL Linker 1 + {linker2_vol} µL Linker 2) in slot 3 A1"
     )
 
-    # Add 1 µL of Linker 2 (330 µM) to 10 µL of Linker 1 (33 µM)
-    # Gently mix
-    # Briefly spin down - in the robot's case, we just need to make it accurately at the bottom of tube.
+    # Add Linker 2 (330 µM) and Linker 1 (33 µM) at 1:10 ratio
+    # distributing 10 uL of linker 1
+    p20.configure_for_volume(linker1_vol)  # configure pipette for calculated linker 1 volume
+
+    # configure flow rates
+    # p20.flow_rate.aspirate = 0.25
+    # p20.flow_rate.dispense = 0.5
+    # p20.flow_rate.blow_out = 5
+
+    p20.pick_up_tip()
+    p20.aspirate(linker1_vol, linker1)  # aspirate from linker 1 tube
+    dispense_loc = linker_mix.bottom(z=1.0).move(types.Point(x=1.0, y=0, z=0))
+    p20.dispense(linker1_vol, dispense_loc)  # dispense into linker mix tube
+
+    # blow out and smearing to ensure complete transfer
+    p20.blow_out()  
+    p20.move_to(linker_mix.bottom(z=2.5).move(types.Point(x=1.3, y=0, z=0)), speed=10)
+    p20.move_to(linker_mix.top(z=2), speed=50)
+
+    p20.drop_tip()
+
+    # adding linker 2
+    p20.configure_for_volume(linker2_vol)  # configure pipette for calculated linker 2 volume
+
+    # configure flow rates?
+
+    p20.pick_up_tip()
+    p20.aspirate(linker2_vol, linker2)  # aspirate from linker 2 tube
+    p20.dispense(linker2_vol, linker_mix)  # dispense into linker mix tube
+
+    # gently mix the solution by pipetting up and down
+    p20.mix(5, 5, rate=1, location=linker_mix)
+
+    # blow out and smearing to ensure complete transfer
+    p20.blow_out()  
+    p20.move_to(linker_mix.bottom(z=2.5).move(types.Point(x=1.3, y=0, z=0)), speed=10)
+    p20.move_to(linker_mix.top(z=2), speed=50)
+
+    p20.drop_tip()
     
     # Incubate for 2 hours at 37°C
     rxn_mod.set_temperature(LINKER_INCUBATION_TEMP_C)  # Turn on temperature module
