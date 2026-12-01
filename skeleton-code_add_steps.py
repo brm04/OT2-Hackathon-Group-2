@@ -187,8 +187,8 @@ def run(protocol: protocol_api.ProtocolContext):
     p1000 = protocol.load_instrument("p1000_single_gen2", "right", tip_racks=tips1000)
 
     # Temperature modules
-    cold_mod = cast(protocol_api.TemperatureModuleContext, protocol.load_module("tempdeck", 1))
-    rxn_mod = cast(protocol_api.TemperatureModuleContext, protocol.load_module("tempdeck", 3))
+    cold_mod = cast(protocol_api.TemperatureModuleContext, protocol.load_module("tempdeck", 4))
+    rxn_mod = cast(protocol_api.TemperatureModuleContext, protocol.load_module("tempdeck", 6))
 
     # Tube racks - on top of temperature modules
     cold = cold_mod.load_labware("opentrons_96_aluminumblock_nest_wellplate_100ul")
@@ -196,12 +196,12 @@ def run(protocol: protocol_api.ProtocolContext):
 
     # Filter with tube
     filters = protocol.load_labware(
-        "opentrons_24_tuberack_nest_1.5ml_snapcap", 4, "MWCO filters (UFC5100)"
+        "opentrons_24_tuberack_nest_1.5ml_snapcap", 5, "MWCO filters (UFC5100)"
     )
 
     # Reagent tube racks
-    reagents = protocol.load_labware("opentrons_24_tuberack_nest_1.5ml_snapcap", 5, "RT reagents")
-    conicals = protocol.load_labware("opentrons_15_tuberack_falcon_15ml_conical", 6)
+    reagents = protocol.load_labware("opentrons_24_tuberack_nest_1.5ml_snapcap", 1, "RT reagents")
+    conicals = protocol.load_labware("opentrons_15_tuberack_falcon_15ml_conical", 3)
 
 
     # Define reagent locations =================================================
