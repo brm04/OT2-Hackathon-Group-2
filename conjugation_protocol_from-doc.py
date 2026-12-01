@@ -224,38 +224,38 @@ def run(protocol: protocol_api.ProtocolContext):
     storage_buffer = conicals["A1"]
 
     # ------------------------------------------------------------------ volumes
-    linker_needed = sum(s["antibody_ug"] for s in SAMPLES) * LINKER_UL_PER_UG_ANTIBODY
-    linker_total = linker_needed * OVERAGE
+    linker_per_sample = [s["antibody_ug"] * LINKER_UL_PER_UG_ANTIBODY for s in SAMPLES]
+    linker_total = sum(linker_per_sample) * OVERAGE
     linker1_vol = round(linker_total * LINKER1_PARTS / (LINKER1_PARTS + LINKER2_PARTS), 2)
     linker2_vol = round(linker_total * LINKER2_PARTS / (LINKER1_PARTS + LINKER2_PARTS), 2)
     mm_per_sample = sum(DIMER_RECIPE_UL.values())
     mm_vols = {k: round(v * n * OVERAGE, 2) for k, v in DIMER_RECIPE_UL.items()}
     buffer_vols = []
-    for s in SAMPLES:
-        linker_ul = s["antibody_ug"] * LINKER_UL_PER_UG_ANTIBODY
+    for s, linker_ul in zip(SAMPLES, linker_per_sample):
         buf = CLEANUP_TOTAL_UL - s["antibody_volume_ul"] - linker_ul
         if buf <= 0:
             raise ValueError(f"{s['name']}: antibody + linker already exceed {CLEANUP_TOTAL_UL} µL")
         buffer_vols.append(buf)
+    storage_buffer_start = sum(buffer_vols) + 1000
 
-    for name, vol in (("Linker 1 (slot 5 A1)", linker1_vol), ("Linker 2 (slot 5 A2)", linker2_vol)):
-        protocol.comment(f"Required: {name} >= {vol + 5:.1f} µL")
-    protocol.comment(f"Required: Storage buffer (slot 6 A1) >= {sum(buffer_vols) + 1000:.0f} µL")
-    protocol.comment(f"Required: Tn5 enzyme 1 (slot 1 A1) >= {TN5_1_VOLUME_UL * n + 3:.1f} µL")
-    for key, well in (("tn5_2", "B1"), ("adapter_mix", "C1")):
-        protocol.comment(f"Required: {key} (slot 1 {well}) >= {mm_vols[key] + 3:.1f} µL")
-
-    # Liquid definitions (shown in the App's setup view)
-    def tag(well, name, vol, color):
-        well.load_liquid(protocol.define_liquid(name, display_color=color), volume=vol)
+    # ------------------------------------------------------------------ liquids
+    def tag(wells, name, vol, color):
+        liquid = protocol.define_liquid(name, display_color=color)
+        for w in wells if isinstance(wells, list) else [wells]:
+            if vol > w.max_volume:
+                raise ValueError(
+                    f"{name}: {vol:.0f} µL needed but {w.display_name} holds {w.max_volume:.0f} µL"
+                )
+            w.load_liquid(liquid, volume=vol)
+            protocol.comment(f"Load: {name} >= {vol:.1f} µL -> {w.display_name}")
 
     tag(linker1, "Linker 1 (33 µM)", linker1_vol + 5, "#4CAF50")
     tag(linker2, "Linker 2 (330 µM)", linker2_vol + 5, "#8BC34A")
-    tag(storage_buffer, "Storage buffer", sum(buffer_vols) + 1000, "#90CAF9")
+    tag(storage_buffer, "Storage buffer", storage_buffer_start, "#90CAF9")
+    tag(tn5_1, "Tn5 enzyme 1", TN5_1_VOLUME_UL * n + 3, "#FFC107")
     tag(annealing_buffer, "Annealing buffer", mm_vols["annealing_buffer"] + 10, "#CE93D8")
     tag(glycerol, "Glycerol", mm_vols["glycerol"] + 20, "#E0E0E0")
     tag(water, "Nuclease-free water", mm_vols["water"] + 10, "#B3E5FC")
-    tag(tn5_1, "Tn5 enzyme 1", TN5_1_VOLUME_UL * n + 3, "#FFC107")
     tag(tn5_2, "Tn5 enzyme 2 (20 µM)", mm_vols["tn5_2"] + 3, "#FF9800")
     tag(adapters, "Adapter mix (50 µM)", mm_vols["adapter_mix"] + 3, "#F44336")
 
@@ -290,8 +290,24 @@ def run(protocol: protocol_api.ProtocolContext):
         for src, dst in zip(sources, dests):
             add_small(src, dst, QC_VOLUME_UL, mix_vol=0)
 
+    def p20_chunked(vol, src, dest, viscous, blow_out_each=False):
+        """Move a volume larger than 20 µL in P20 loads, avoiding a tiny last load."""
+        rate = 0.3 if viscous else 1.0
+        remaining = vol
+        while remaining > 0:
+            chunk = min(remaining, p20.max_volume)
+            if 0 < remaining - chunk < p20.min_volume:
+                chunk = remaining / 2
+            p20.aspirate(chunk, src.bottom(1), rate=rate)
+            if viscous:
+                protocol.delay(seconds=3)
+            p20.dispense(chunk, dest.bottom(1), rate=rate)
+            if blow_out_each:
+                p20.blow_out(dest.bottom(3))
+            remaining = round(remaining - chunk, 3)
+
     # Conical liquid-height tracking for the storage buffer
-    buffer_left = [sum(buffer_vols) + 1000]
+    buffer_left = [storage_buffer_start]
 
     def buffer_aspirate_location():
         height = buffer_left[0] / (3.14159 * 7.3**2)  # 15 mL Falcon ~14.6 mm ID
@@ -300,144 +316,134 @@ def run(protocol: protocol_api.ProtocolContext):
     # ==========================================================================
     # STEP 1 — Linker 1 + Linker 2, 2 h at 37 °C
     # ==========================================================================
-    cold_mod.set_temperature(COLD_TEMP_C)
-    protocol.comment(
-        f"STEP 1: Linker mix ({linker1_vol} µL Linker 1 + {linker2_vol} µL Linker 2) in slot 3 A1"
-    )
-    p20.transfer(linker1_vol, linker1.bottom(1), linker_mix.bottom(1), new_tip="once")
-    p20.transfer(
-        linker2_vol,
-        linker2.bottom(1),
-        linker_mix.bottom(1),
-        new_tip="once",
-        mix_after=(8, min(20, linker1_vol * 0.6)),
-    )
-    rxn_mod.set_temperature(LINKER_INCUBATION_TEMP_C)
-    incubate(LINKER_INCUBATION_MIN, f"Linker conjugation at {LINKER_INCUBATION_TEMP_C} °C")
+    def step1():
+        protocol.comment(
+            f"STEP 1: Linker mix ({linker1_vol} µL Linker 1 + {linker2_vol} µL Linker 2) in slot 3 A1"
+        )
+        p20.transfer(linker1_vol, linker1.bottom(1), linker_mix.bottom(1), new_tip="once")
+        p20.transfer(
+            linker2_vol,
+            linker2.bottom(1),
+            linker_mix.bottom(1),
+            new_tip="once",
+            mix_after=(8, min(20, linker1_vol * 0.6)),
+        )
+        rxn_mod.set_temperature(LINKER_INCUBATION_TEMP_C)
+        incubate(LINKER_INCUBATION_MIN, f"Linker conjugation at {LINKER_INCUBATION_TEMP_C} °C")
 
     # ==========================================================================
     # STEP 2 — Linker product onto antibodies (1 µL per µg)
     # ==========================================================================
-    rxn_mod.set_temperature(COLD_TEMP_C)
-    protocol.pause(
-        "Load antibody LoBind tubes (caps open) into slot 3 block: "
-        + ", ".join(f"{s['name']}->{t.well_name}" for s, t in zip(SAMPLES, sample_tubes))
-        + ". Resume when ready."
-    )
-    protocol.comment("STEP 2: Adding linker product to antibodies")
-    for s, tube in zip(SAMPLES, sample_tubes):
-        vol = s["antibody_ug"] * LINKER_UL_PER_UG_ANTIBODY
-        p20.pick_up_tip()
-        p20.transfer(vol, linker_mix.bottom(1), tube.bottom(1), new_tip="never")
-        gentle_mix(p20, tube, min(20, 0.8 * (vol + s["antibody_volume_ul"])))
-        p20.drop_tip()
-
-    protocol.pause(
-        f"MANUAL UV CROSSLINK: cap tubes, place sideways on ice under ~365 nm UV for "
-        f"{UV_MINUTES} min. Then return tubes (caps open) to the SAME positions and resume."
-    )
+    def step2():
+        rxn_mod.set_temperature(COLD_TEMP_C)
+        protocol.pause(
+            "Load antibody LoBind tubes (caps open) into slot 3 block: "
+            + ", ".join(f"{s['name']}->{t.well_name}" for s, t in zip(SAMPLES, sample_tubes))
+            + ". Resume when ready."
+        )
+        protocol.comment("STEP 2: Adding linker product to antibodies")
+        for s, tube, vol in zip(SAMPLES, sample_tubes, linker_per_sample):
+            p20.pick_up_tip()
+            p20_chunked(vol, linker_mix, tube, viscous=False)
+            gentle_mix(p20, tube, min(20, 0.8 * (vol + s["antibody_volume_ul"])))
+            p20.drop_tip()
 
     # ==========================================================================
-    # STEP 3 — Top up to 500 µL with Storage Buffer, load MWCO filters
+    # STEP 3 — Top up with Storage Buffer, load MWCO filters
     # ==========================================================================
-    protocol.comment(f"STEP 3: Top up to {CLEANUP_TOTAL_UL} µL with storage buffer")
-    p1000.pick_up_tip()
-    for tube, vol in zip(sample_tubes, buffer_vols):
-        p1000.aspirate(vol, buffer_aspirate_location())
-        buffer_left[0] -= vol
-        p1000.dispense(vol, tube.top(-5))  # dispense high so the tip stays clean
-        p1000.blow_out(tube.top(-5))
-    p1000.drop_tip()
-
-    for tube, filt in zip(sample_tubes, filter_tubes):
+    def step3():
+        rxn_mod.set_temperature(COLD_TEMP_C)
+        protocol.pause(
+            f"MANUAL UV CROSSLINK: cap tubes, place sideways on ice under ~365 nm UV for "
+            f"{UV_MINUTES} min. Then return tubes (caps open) to the SAME positions and resume."
+        )
+        protocol.comment(f"STEP 3: Top up to {CLEANUP_TOTAL_UL} µL with storage buffer")
         p1000.pick_up_tip()
-        p1000.mix(5, 300, tube.bottom(2), rate=0.5)
-        p1000.aspirate(CLEANUP_TOTAL_UL, tube.bottom(0.5), rate=0.5)
-        p1000.dispense(CLEANUP_TOTAL_UL, filt.bottom(3), rate=0.5)
-        p1000.blow_out(filt.top(-5))
+        for tube, vol in zip(sample_tubes, buffer_vols):
+            p1000.aspirate(vol, buffer_aspirate_location())
+            buffer_left[0] -= vol
+            p1000.dispense(vol, tube.top(-5))  # dispense high so the tip stays clean
+            p1000.blow_out(tube.top(-5))
         p1000.drop_tip()
 
-    protocol.pause(
-        "MANUAL MWCO CLEAN-UP: cap filters, balance rotor, spin 14,000 g ~18 min "
-        "(10-30 min) until ~15 µL remains. Invert each filter into a NEW LoBind tube, "
-        "spin 1,000 g 2 min. Place recovered-sample tubes in slot 3 at the SAME positions "
-        "as the antibody tubes (caps open). Resume when ready."
-    )
-    take_qc(sample_tubes, qc_cleanup, "post-cleanup")
+        for tube, filt in zip(sample_tubes, filter_tubes):
+            p1000.pick_up_tip()
+            p1000.mix(5, min(300, 0.6 * CLEANUP_TOTAL_UL), tube.bottom(2), rate=0.5)
+            p1000.aspirate(CLEANUP_TOTAL_UL, tube.bottom(0.5), rate=0.5)
+            p1000.dispense(CLEANUP_TOTAL_UL, filt.bottom(3), rate=0.5)
+            p1000.blow_out(filt.top(-5))
+            p1000.drop_tip()
 
     # ==========================================================================
-    # STEP 4 — Tn5 enzyme 1 onto antibody-linker product, 1 h RT
+    # STEP 4 — Post-cleanup QC, then Tn5 enzyme 1 (1 h RT), then QC
     # ==========================================================================
-    rxn_mod.set_temperature(ROOM_TEMP_C)
-    protocol.comment(f"STEP 4: Adding {TN5_1_VOLUME_UL} µL Tn5 enzyme 1 to each sample")
-    for tube in sample_tubes:
-        add_small(tn5_1, tube, TN5_1_VOLUME_UL, mix_vol=8, viscous=True)
-    incubate(TN5_CONJ_MIN, "Tn5 conjugation at room temperature")
-    take_qc(sample_tubes, qc_tn5, "post-Tn5 conjugation")
+    def step4():
+        protocol.pause(
+            "MANUAL MWCO CLEAN-UP: cap filters, balance rotor, spin 14,000 g ~18 min "
+            "(10-30 min) until ~15 µL remains. Invert each filter into a NEW LoBind tube, "
+            "spin 1,000 g 2 min. Place recovered-sample tubes in slot 3 at the SAME positions "
+            "as the antibody tubes (caps open). Resume when ready."
+        )
+        take_qc(sample_tubes, qc_cleanup, "post-cleanup")
+        rxn_mod.set_temperature(ROOM_TEMP_C)
+        protocol.comment(f"STEP 4: Adding {TN5_1_VOLUME_UL} µL Tn5 enzyme 1 to each sample")
+        for tube in sample_tubes:
+            add_small(tn5_1, tube, TN5_1_VOLUME_UL, mix_vol=8, viscous=True)
+        incubate(TN5_CONJ_MIN, "Tn5 conjugation at room temperature")
+        take_qc(sample_tubes, qc_tn5, "post-Tn5 conjugation")
 
     # ==========================================================================
     # STEP 5 — Dimerisation: master mix of remaining components, 1 h RT
     # ==========================================================================
-    protocol.comment(
-        f"STEP 5: Building dimerisation master mix ({mm_per_sample:.2f} µL/sample x "
-        f"{n} x {OVERAGE}) in slot 3 A2"
-    )
-    sources = {
-        "water": water,
-        "annealing_buffer": annealing_buffer,
-        "glycerol": glycerol,
-        "adapter_mix": adapters,
-        "tn5_2": tn5_2,
-    }
-    viscous_keys = {"annealing_buffer", "glycerol", "tn5_2"}
-    for key, vol in mm_vols.items():
-        viscous = key in viscous_keys
-        p20.pick_up_tip()
-        remaining = vol
-        while remaining > 0:
-            chunk = min(remaining, p20.max_volume)
-            if 0 < remaining - chunk < p20.min_volume:  # avoid a tiny last chunk
-                chunk = remaining / 2
-            p20.aspirate(chunk, sources[key].bottom(1), rate=0.3 if viscous else 1.0)
-            if viscous:
-                protocol.delay(seconds=3)
-            p20.dispense(chunk, dimer_mm.bottom(1), rate=0.3 if viscous else 1.0)
+    def step5():
+        rxn_mod.set_temperature(ROOM_TEMP_C)
+        protocol.comment(
+            f"STEP 5: Building dimerisation master mix ({mm_per_sample:.2f} µL/sample x "
+            f"{n} x {OVERAGE}) in slot 3 A2"
+        )
+        sources = {
+            "water": water,
+            "annealing_buffer": annealing_buffer,
+            "glycerol": glycerol,
+            "adapter_mix": adapters,
+            "tn5_2": tn5_2,
+        }
+        viscous_keys = {"annealing_buffer", "glycerol", "tn5_2"}
+        for key, vol in mm_vols.items():
+            p20.pick_up_tip()
+            p20_chunked(vol, sources[key], dimer_mm, key in viscous_keys, blow_out_each=True)
+            p20.drop_tip()
+
+        # Mix the glycerol-heavy master mix thoroughly but gently
+        mm_total = sum(mm_vols.values())
+        if mm_total >= 150:
+            p1000.pick_up_tip()
+            p1000.mix(10, min(0.6 * mm_total, 800), dimer_mm.bottom(1), rate=0.3)
+            p1000.blow_out(dimer_mm.bottom(3))
+            p1000.drop_tip()
+        else:
+            p20.pick_up_tip()
+            p20.mix(15, min(20, 0.8 * mm_total), dimer_mm.bottom(1), rate=0.3)
             p20.blow_out(dimer_mm.bottom(3))
-            remaining = round(remaining - chunk, 3)
-        p20.drop_tip()
+            p20.drop_tip()
 
-    # Mix the glycerol-heavy master mix thoroughly but gently
-    p1000_mix_vol = sum(mm_vols.values())
-    if p1000_mix_vol >= 150:
-        p1000.pick_up_tip()
-        p1000.mix(10, min(0.6 * p1000_mix_vol, 800), dimer_mm.bottom(1), rate=0.3)
-        p1000.blow_out(dimer_mm.bottom(3))
-        p1000.drop_tip()
-    else:
-        p20.pick_up_tip()
-        p20.mix(15, 20, dimer_mm.bottom(1), rate=0.3)
-        p20.blow_out(dimer_mm.bottom(3))
-        p20.drop_tip()
+        protocol.comment(f"Distributing master mix to each enzyme complex (~11.88 µL)")
+        for tube in sample_tubes:
+            p20.pick_up_tip()
+            p20_chunked(mm_per_sample, dimer_mm, tube, viscous=True)
+            gentle_mix(p20, tube, 20, reps=10)
+            p20.drop_tip()
 
-    protocol.comment("Distributing master mix to each enzyme complex (11.88 µL)")
-    for tube in sample_tubes:
-        p20.pick_up_tip()
-        remaining = mm_per_sample
-        while remaining > 0:
-            chunk = min(remaining, p20.max_volume)
-            if 0 < remaining - chunk < p20.min_volume:
-                chunk = remaining / 2
-            p20.aspirate(chunk, dimer_mm.bottom(1), rate=0.3)
-            protocol.delay(seconds=3)
-            p20.dispense(chunk, tube.bottom(1), rate=0.3)
-            remaining = round(remaining - chunk, 3)
-        gentle_mix(p20, tube, 20, reps=10)
-        p20.drop_tip()
+        incubate(DIMER_MIN, "Tn5 dimerisation at room temperature")
 
-    incubate(DIMER_MIN, "Tn5 dimerisation at room temperature")
-
-    # ------------------------------------------------------------------ finish
+    # ==========================================================================
+    # RUN
+    # ==========================================================================
+    cold_mod.set_temperature(COLD_TEMP_C)
+    for step in (step1, step2, step3, step4, step5):
+        step()
     rxn_mod.set_temperature(COLD_TEMP_C)
+
     protocol.comment(
         "DONE. Final probes (~36 µL) in slot 3: "
         + ", ".join(f"{s['name']}={t.well_name}" for s, t in zip(SAMPLES, sample_tubes))

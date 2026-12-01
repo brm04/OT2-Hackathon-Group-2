@@ -135,31 +135,85 @@ def add_parameters(parameters: protocol_api.ParameterContext):
         default=False,
     )
 
+
+# Fixed constants
+# Linker ratio: 1 µL Linker 2 per 10 µL Linker 1
+LINKER1_PARTS = 10
+LINKER2_PARTS = 1
+
+# Linker volume per µg of antibody
+LINKER_UL_PER_UG_ANTIBODY = 1.0
+
+# Per-sample dimerisation recipe (enzyme complex 11.88 µL already in tube)
+DIMER_RECIPE_UL = {  # order = order added to master mix (enzyme last)
+    "water": 0.26,
+    "annealing_buffer": 5.5,
+    "glycerol": 12.6,
+    "adapter_mix": 3.56,
+    "tn5_2": 2.23,
+}
+
+# Temperature definitions
+ROOM_TEMP_C = 22
+COLD_TEMP_C = 4
+
+
 def run(protocol: protocol_api.ProtocolContext):
-    tips = protocol.load_labware("opentrons_96_tiprack_300ul", 1)
-    reservoir = protocol.load_labware("4ti0131_12_reservoir_21000ul", 2)
-    plate = protocol.load_labware("costar3370flatbottomtransparent_96_wellplate_200ul", 3)
-    left_pipette = protocol.load_instrument(
-        "p300_multi_gen2", "left", tip_racks=[tips]
+
+    # Load in parameters selected in the Opentrons App
+    params = protocol.params
+
+    # Define parameters
+    n = params.num_samples
+    SAMPLES = [
+        {
+        "name": f"Ab{i + 1}",
+        "antibody_ug": params.antibody_ug,
+        "antibody_volume_ul": params.antibody_volume_ul,
+        }
+        for i in range(n)
+    ]
+
+    OVERAGE = params.overage
+    LINKER_INCUBATION_TEMP_C = params.linker_incubation_temp_c
+    LINKER_INCUBATION_MIN = params.linker_incubation_min
+    UV_MINUTES = params.uv_minutes
+    CLEANUP_TOTAL_UL = params.cleanup_total_ul
+    QC_VOLUME_UL = params.qc_volume_ul
+    TN5_1_VOLUME_UL = params.tn5_1_volume_ul
+    TN5_CONJ_MIN = params.tn5_conj_min
+    DIMER_MIN = params.dimer_min
+    DRY_RUN = params.dry_run
+
+    def incubate(minutes, msg):
+        if DRY_RUN:
+            protocol.comment(f"DRY RUN — skipping {minutes} min: {msg}")
+        else:
+            protocol.delay(minutes=minutes, msg=msg)
+
+
+    # Define labware
+    # Tips
+    tips20 = [protocol.load_labware("opentrons_96_tiprack_20ul", s) for s in (7, 8)]
+    tips1000 = [protocol.load_labware("opentrons_96_tiprack_1000ul", 9)]
+    p20 = protocol.load_instrument("p20_single_gen2", "left", tip_racks=tips20)
+    p1000 = protocol.load_instrument("p1000_single_gen2", "right", tip_racks=tips1000)
+
+    # Temperature modules
+    cold_mod = protocol.load_module("temperature module", 1)
+    cold = cold_mod.load_labware("opentrons_96_aluminumblock_nest_wellplate_100ul")
+    rxn_mod = protocol.load_module("temperature module", 3)
+    rxn = rxn_mod.load_labware("opentrons_24_aluminumblock_nest_1.5ml_snapcap")
+
+    # We have to replace with a custom labware definition for UFC5100 filters in
+    # collection tubes once measured; a 1.5 mL rack is used as a stand-in.
+    filters = protocol.load_labware(
+        "opentrons_24_tuberack_nest_1.5ml_snapcap", 4, "MWCO filters (UFC5100)"
     )
+    reagents = protocol.load_labware("opentrons_24_tuberack_nest_1.5ml_snapcap", 5, "RT reagents")
+    conicals = protocol.load_labware("opentrons_15_tuberack_falcon_15ml_conical", 6)
 
-    # distribute diluent
-    left_pipette.transfer(100, reservoir["A1"], plate.columns()[1:])
 
-    # no loop, 8-channel pipette
-
-    # save the destination row to a variable
-    row = plate.rows()[0]
-
-    # transfer stock solution to first well in column
-    left_pipette.pick_up_tip()
-    left_pipette.transfer(200, reservoir["A4"], row[0], new_tip='never', blow_out=True, blowout_location= 'destination well')
-    left_pipette.touch_tip(speed=35)
-
-    # dilute the sample down the row
-    left_pipette.transfer(100, row[:10], row[1:11], mix_after=(3, 50), new_tip='never', blow_out=True, blowout_location= 'destination well')
-    left_pipette.transfer(100, row[10], reservoir["A3"], new_tip='never')
-    left_pipette.drop_tip()
 
 # 1. Conjugate Linker 1 to Linker 2
 # Add 1 µL of Linker 2 (330 µM) to 10 µL of Linker 1 (33 µM)
