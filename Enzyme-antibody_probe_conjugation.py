@@ -127,6 +127,39 @@ def add_parameters(parameters: protocol_api.ParameterContext):
         maximum=1.5,
     )
 
+    # For dry-runs
+    parameters.add_bool(
+        variable_name="dry_run",
+        display_name="Dry run",
+        description="Skip incubation timers (for testing with water). Never use for real samples.",
+        default=False,
+    )
+
+def run(protocol: protocol_api.ProtocolContext):
+    tips = protocol.load_labware("opentrons_96_tiprack_300ul", 1)
+    reservoir = protocol.load_labware("4ti0131_12_reservoir_21000ul", 2)
+    plate = protocol.load_labware("costar3370flatbottomtransparent_96_wellplate_200ul", 3)
+    left_pipette = protocol.load_instrument(
+        "p300_multi_gen2", "left", tip_racks=[tips]
+    )
+
+    # distribute diluent
+    left_pipette.transfer(100, reservoir["A1"], plate.columns()[1:])
+
+    # no loop, 8-channel pipette
+
+    # save the destination row to a variable
+    row = plate.rows()[0]
+
+    # transfer stock solution to first well in column
+    left_pipette.pick_up_tip()
+    left_pipette.transfer(200, reservoir["A4"], row[0], new_tip='never', blow_out=True, blowout_location= 'destination well')
+    left_pipette.touch_tip(speed=35)
+
+    # dilute the sample down the row
+    left_pipette.transfer(100, row[:10], row[1:11], mix_after=(3, 50), new_tip='never', blow_out=True, blowout_location= 'destination well')
+    left_pipette.transfer(100, row[10], reservoir["A3"], new_tip='never')
+    left_pipette.drop_tip()
 
 # 1. Conjugate Linker 1 to Linker 2
 # Add 1 µL of Linker 2 (330 µM) to 10 µL of Linker 1 (33 µM)
