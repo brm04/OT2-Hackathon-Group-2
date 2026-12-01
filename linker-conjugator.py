@@ -52,4 +52,3 @@ def run(protocol: protocol_api.ProtocolContext):
     left_pipette.move_to(tubes['B1'].top(z=2), speed=50)
 
     left_pipette.drop_tip()
-
