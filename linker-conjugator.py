@@ -43,7 +43,7 @@ def run(protocol: protocol_api.ProtocolContext):
     left_pipette.dispense(1, tubes['B1'])  # dispense into destination tube
 
     # gently mix the solution by pipetting up and down
-    left_pipette.mix(5, 5, speed=1)
+    left_pipette.mix(5, 5, rate=1)
 
     # blow out and smearing to ensure complete transfer
     left_pipette.blow_out()  
