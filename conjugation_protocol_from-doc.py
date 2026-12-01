@@ -1,3 +1,5 @@
+from typing import Any, cast
+
 from opentrons import protocol_api
 
 metadata = {
@@ -162,7 +164,7 @@ COLD_TEMP_C = 4
 
 def run(protocol: protocol_api.ProtocolContext):
     # ------------------------------------------------------------------ parameters
-    params = protocol.params
+    params: Any = protocol.params  # RTP attributes are added at runtime
     n = params.num_samples
     SAMPLES = [
         {
@@ -195,9 +197,9 @@ def run(protocol: protocol_api.ProtocolContext):
     p20 = protocol.load_instrument("p20_single_gen2", "left", tip_racks=tips20)
     p1000 = protocol.load_instrument("p1000_single_gen2", "right", tip_racks=tips1000)
 
-    cold_mod = protocol.load_module("tempdeck", 1)
+    cold_mod = cast(protocol_api.TemperatureModuleContext, protocol.load_module("tempdeck", 1))
     cold = cold_mod.load_labware("opentrons_96_aluminumblock_nest_wellplate_100ul")
-    rxn_mod = protocol.load_module("tempdeck", 3)
+    rxn_mod = cast(protocol_api.TemperatureModuleContext, protocol.load_module("tempdeck", 3))
     rxn = rxn_mod.load_labware("opentrons_24_aluminumblock_nest_1.5ml_snapcap")
 
     # NOTE: replace with a custom labware definition for UFC5100 filters in

@@ -29,3 +29,12 @@ DECK LAYOUT
   Slot 6  15 mL conical rack: A1 Storage buffer
   Slot 7, 8  20 µL tips | Slot 9  1000 µL tips
   Left mount P20 single GEN2, right mount P1000 single GEN2
+
+STEP FILES (steps/)
+  The protocol is split into one standalone file per step, each runnable on its own:
+    step1_linker_mix.py  step2_linker_to_antibodies.py  step3_buffer_and_mwco.py
+    step4_qc_and_tn5.py  step5_dimerisation.py
+  Every file uses the same deck layout above and contains an identical
+  "SHARED: deck" block. Each file tags its own inputs (including products of
+  earlier steps) so the App's Liquids screen shows what to load for that step.
+  To combine: keep one SHARED block, then paste each file's STEP sections in order.

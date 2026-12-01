@@ -27,7 +27,11 @@ from opentrons import simulate
 from opentrons.protocol_api import _parameter_context as pc
 
 HERE = Path(__file__).resolve().parent
-PROTOCOLS = sorted(HERE.glob("0*.py")) + [HERE.parent / "conjugation_protocol_from-doc.py"]
+PROTOCOLS = (
+    sorted(HERE.glob("0*.py"))
+    + sorted((HERE.parent / "steps").glob("step*.py"))
+    + [HERE.parent / "conjugation_protocol_from-doc.py"]
+)
 
 # name -> (parameter overrides, expected error substring or None)
 SCENARIOS = {

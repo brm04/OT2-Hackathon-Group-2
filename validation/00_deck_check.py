@@ -6,6 +6,8 @@ Each pipette picks up one tip, visits every well the full protocol uses
 Deck layout is identical to conjugation_protocol_from-doc.py.
 """
 
+from typing import Any
+
 from opentrons import protocol_api
 
 metadata = {"protocolName": "Part 0 - Deck & position check", "author": "MRes SSB Group 2"}
@@ -21,7 +23,8 @@ def add_parameters(parameters):
 
 
 def run(protocol: protocol_api.ProtocolContext):
-    n = protocol.params.num_samples
+    params: Any = protocol.params  # RTP attributes are added at runtime
+    n = params.num_samples
 
     p20 = protocol.load_instrument("p20_single_gen2", "left",
                                    tip_racks=[protocol.load_labware("opentrons_96_tiprack_20ul", 7)])
