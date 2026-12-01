@@ -67,6 +67,7 @@ def run(protocol: protocol_api.ProtocolContext):
     # prepare equimolar antibody solutions
     left_pipette.pick_up_tip()
 
+    # dispense diluent in working test tubes
     for i, source_tube in enumerate(tube_coordinates):
    
         # transfer the calculated volumes of diluent to the working solution tubes
@@ -77,6 +78,7 @@ def run(protocol: protocol_api.ProtocolContext):
 
     left_pipette.drop_tip()
 
+    # add antibodies and mix
     for i, source_tube in enumerate(tube_coordinates):
         # transfer the calculated volumes of stock solution to the working solution tubes
         left_pipette.pick_up_tip()
@@ -84,7 +86,7 @@ def run(protocol: protocol_api.ProtocolContext):
         left_pipette.dispense(Ab_volumes[i], working_solutions[tube_coordinates[i]])
 
         # mix the solution in the working solution tube
+        left_pipette.mix(10, 100, working_solutions[tube_coordinates[i]])
         left_pipette.blow_out()
         left_pipette.touch_tip(speed=35)
-        left_pipette.mix(10, 100, working_solutions[tube_coordinates[i]])
         left_pipette.drop_tip()
