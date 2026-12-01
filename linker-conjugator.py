@@ -1,5 +1,6 @@
 from opentrons import protocol_api
 from opentrons import types
+
 metadata = {
     "apiLevel": "2.26",
     "protocolName": "Conjugation of linker 1 and linker 2",
@@ -8,8 +9,8 @@ metadata = {
 }
 
 def run(protocol: protocol_api.ProtocolContext):
-    tips = protocol.load_labware("opentrons_96_tiprack_300ul", 1)
-    tubes = protocol.load_labware('tube-rack-2ml',2) # containing diluent in A1
+    tips = protocol.load_labware("opentrons_96_tiprack_20ul", 1)
+    tubes = protocol.load_labware('1.5mlstarlabmicrocentrifugetubes_24_tuberack_1500ul',2) # containing diluent in A1
     left_pipette = protocol.load_instrument("p20_single_gen2", "left", tip_racks=[tips])
 
     # distributing 10 uL of linker 1
@@ -43,7 +44,7 @@ def run(protocol: protocol_api.ProtocolContext):
     left_pipette.dispense(1, tubes['B1'])  # dispense into destination tube
 
     # gently mix the solution by pipetting up and down
-    left_pipette.mix(5, 5, speed=1)
+    left_pipette.mix(5, 5, rate=1, location=tubes['B1'])
 
     # blow out and smearing to ensure complete transfer
     left_pipette.blow_out()  
@@ -51,4 +52,3 @@ def run(protocol: protocol_api.ProtocolContext):
     left_pipette.move_to(tubes['B1'].top(z=2), speed=50)
 
     left_pipette.drop_tip()
-
