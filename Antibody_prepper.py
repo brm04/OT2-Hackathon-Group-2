@@ -23,8 +23,8 @@ B2,12.0
 def run(protocol: protocol_api.ProtocolContext):
     tips = protocol.load_labware("opentrons_96_tiprack_300ul", 1)
     reservoir = protocol.load_labware('nest_12_reservoir_15ml',2) # containing diluent in A1
-    stock_solutions = protocol.load_labware("1.5mlstarlabmicrocentrifugetubes_24_tuberack_1500ul", 3)
-    working_solutions = protocol.load_labware("1.5mlstarlabmicrocentrifugetubes_24_tuberack_1500ul", 4)
+    stock_solutions = protocol.load_labware("opentrons_24_tuberack_nest_1.5ml_screwcap", 3)
+    working_solutions = protocol.load_labware("opentrons_24_tuberack_nest_1.5ml_screwcap", 4)
     left_pipette = protocol.load_instrument("p300_single_gen2", "left", tip_racks=[tips])
 
     # read the csv data into a list 
