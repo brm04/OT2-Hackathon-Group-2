@@ -179,16 +179,16 @@ def run(protocol: protocol_api.ProtocolContext):
 
     # Define deck ========================================
     # Tips
-    tips20 = [protocol.load_labware("opentrons_96_tiprack_20ul", s) for s in (7, 8)]
-    tips1000 = [protocol.load_labware("opentrons_96_tiprack_1000ul", 9)]
+    tips20 = [protocol.load_labware("opentrons_96_tiprack_20ul", s) for s in (1, 2)]
+    tips1000 = [protocol.load_labware("opentrons_96_tiprack_1000ul", 3)]
 
     # Pipettes
     p20 = protocol.load_instrument("p20_single_gen2", "left", tip_racks=tips20)
     p1000 = protocol.load_instrument("p1000_single_gen2", "right", tip_racks=tips1000)
 
     # Temperature modules
-    cold_mod = cast(protocol_api.TemperatureModuleContext, protocol.load_module("tempdeck", 4))
-    rxn_mod = cast(protocol_api.TemperatureModuleContext, protocol.load_module("tempdeck", 6))
+    cold_mod = cast(protocol_api.TemperatureModuleContext, protocol.load_module("tempdeck", 6))
+    rxn_mod = cast(protocol_api.TemperatureModuleContext, protocol.load_module("tempdeck", 4))
 
     # Tube racks - on top of temperature modules
     cold = cold_mod.load_labware("opentrons_96_aluminumblock_nest_wellplate_100ul")
@@ -200,8 +200,8 @@ def run(protocol: protocol_api.ProtocolContext):
     )
 
     # Reagent tube racks
-    reagents = protocol.load_labware("opentrons_24_tuberack_nest_1.5ml_snapcap", 1, "RT reagents")
-    conicals = protocol.load_labware("opentrons_15_tuberack_falcon_15ml_conical", 3)
+    reagents = protocol.load_labware("opentrons_24_tuberack_nest_1.5ml_snapcap", 8, "RT reagents")
+    conicals = protocol.load_labware("opentrons_15_tuberack_falcon_15ml_conical", 9)
 
 
     # Define reagent locations =================================================
