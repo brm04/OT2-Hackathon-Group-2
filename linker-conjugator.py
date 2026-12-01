@@ -1,5 +1,6 @@
 from opentrons import protocol_api
 from opentrons import types
+
 metadata = {
     "apiLevel": "2.26",
     "protocolName": "Conjugation of linker 1 and linker 2",
@@ -43,7 +44,7 @@ def run(protocol: protocol_api.ProtocolContext):
     left_pipette.dispense(1, tubes['B1'])  # dispense into destination tube
 
     # gently mix the solution by pipetting up and down
-    left_pipette.mix(5, 5, rate=1)
+    left_pipette.mix(5, 5, rate=1, location=tubes['B1'])
 
     # blow out and smearing to ensure complete transfer
     left_pipette.blow_out()  
