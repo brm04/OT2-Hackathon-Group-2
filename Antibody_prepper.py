@@ -89,9 +89,4 @@ def run(protocol: protocol_api.ProtocolContext):
         left_pipette.mix(10, 100, working_solutions[tube_coordinates[i]])
         left_pipette.blow_out()
         left_pipette.touch_tip(speed=35)
-<<<<<<< HEAD
-        left_pipette.mix(10, 100, working_solutions[tube_coordinates[i]])
         left_pipette.drop_tip()
-=======
-        left_pipette.drop_tip()
->>>>>>> 1646ac4420e2adeca37c05daa4f04f0876b04637
