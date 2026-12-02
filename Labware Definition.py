@@ -26,7 +26,7 @@ def run(protocol: protocol_api.ProtocolContext):
     #Heat block
     heat_block = protocol.load_module("temperatureModuleV2", "9")
     PCR_block = heat_block.load_labware("opentrons_96_well_aluminum_block", "200uL Block")
-    heat_block.set_temperature(37)
+    #heat_block.set_temperature(37)
 
     #Cold block
     cold_block = protocol.load_module("temperatureModuleV2", "1")
@@ -35,6 +35,8 @@ def run(protocol: protocol_api.ProtocolContext):
 
     #Work block
     work_block = protocol.load_labware("opentrons_24_tuberack_eppendorf_1.5ml_safelock_snapcap", "3")
+
+    
     
     
     
