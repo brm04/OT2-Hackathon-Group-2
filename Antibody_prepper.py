@@ -92,7 +92,7 @@ def run(protocol: protocol_api.ProtocolContext):
         # transfer the calculated volumes of stock solution to the working solution tubes
         p20.pick_up_tip()
         p20.aspirate(Ab_volumes[i], antibody_block[stock_coordinates[i]])
-        p20.dispense(Ab_volumes[i], antibody_block[working_coordinates[i])
+        p20.dispense(Ab_volumes[i], antibody_block[working_coordinates[i]])
 
         # mix the solution in the working solution tube
         p20.mix(10, 5, antibody_block[working_coordinates[i]])
