@@ -36,7 +36,7 @@ def run(protocol: protocol_api.ProtocolContext):
     #Cold block
     cold_block = protocol.load_module("temperatureModuleV2", "1")
     antibody_block = cold_block.load_labware("opentrons_24_aluminumblock_nest_1.5ml_snapcap", "1.5mL Block")
-    cold_block.set_temperature(4)
+    # cold_block.set_temperature(4)
 
     # read the csv data into a list 
     csv_data = csv_raw.splitlines()[1:] # Discard the blank first line.
