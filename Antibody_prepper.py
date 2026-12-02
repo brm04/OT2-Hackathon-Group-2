@@ -15,17 +15,18 @@ A1,5.0
 A2,10.0
 A3,6.0
 A4,3.5
-B1,8.0
-B2,12.0
+A5,9.0
+A6,8.0
+B1,12.0
+B2,4.0
 '''
 
 # read labware
 def run(protocol: protocol_api.ProtocolContext):
-    tips = protocol.load_labware("geb_96_tiprack_1000ul", 1)
-    reservoir = protocol.load_labware('nest_12_reservoir_22ml',2) # containing diluent in A1
-    stock_solutions = protocol.load_labware("opentrons_24_tuberack_nest_1.5ml_screwcap", 3)
-    working_solutions = protocol.load_labware("opentrons_24_tuberack_nest_1.5ml_screwcap", 6)
-    left_pipette = protocol.load_instrument("p1000_single_gen2", "left", tip_racks=[tips])
+    p20_tips = protocol.load_labware("geb_96_tiprack_1000ul", 10)
+    Reagent_block = protocol.load_labware('nest_12_reservoir_22ml',8) # containing diluent in D1
+    Cold_block = protocol.load_labware("opentrons_24_tuberack_nest_1.5ml_screwcap", 3)
+    p20_pipette = protocol.load_instrument("p1000_single_gen2", "left", tip_racks=[p20_tips])
 
     # read the csv data into a list 
     csv_data = csv_raw.splitlines()[1:] # Discard the blank first line.
@@ -39,54 +40,53 @@ def run(protocol: protocol_api.ProtocolContext):
     # store tube coordinates 
     tube_coordinates = [row['source_tube'] for row in csv_rows]
 
-    # set the working concentration to 3 mg/ml in 1 mL working solutions
-    working_concentration = 3.0 
-    working_volume_uL = 1000.0
+    # set the working tube coordinates according to stock coordinates
+    working_coordinates = {
+        tuple(stock_coordinates[0:6]): ['C1', 'C2', 'C3', 'C4', 'C5', 'C6'], 
+        tuple(stock_coordinates[6:8]): ['D1', 'D2', 'D3', 'D4', 'D5', 'D6']
+    }
+
+    # set the working mass to 3 ug in 7 ul working solutions
+    working_mass_mg = 0.003
+    working_volume_uL = 7.0
+
 
     # associate each tube coordinate with its concentration
     for row in csv_rows:
         source_tube = row['source_tube']
         stock_concentration = float(row['concentration_mg_per_mL'])
 
-        # calculate the volumes of antibody and diluent needed to achieve the final concentration (c1v1 = c2v2)
-        Ab_vol = working_concentration * working_volume_uL / stock_concentration
-        diluent_vol = working_volume_uL - Ab_vol
+        # calculate the volume of Ab required to achieve working mass
+        Ab_vol_ul = working_mass_mg / stock_concentration * 1000
+        water_vol = working_volume_uL - Ab_vol_ul
 
-        # ensure that the stock solution is more concentrated than the target concentration
-        if Ab_vol > working_volume_uL:
-            raise ValueError(
-                f"Stock {source_tube} ({stock_concentration} mg/mL) is more dilute "
-                f"than the target concentration ({working_concentration} mg/mL) "
-                f"Lower the target concentration."
-            )
-    
-        # append the calculated volumes to the respective lists
-        Ab_volumes.append(Ab_vol)
-        diluent_volumes.append(diluent_vol)
+        # append the calcul ated volumes to the respective lists
+        Ab_volumes.append(Ab_vol_ul)
+        water_volumes.append(water_vol)
 
     # prepare equimolar antibody solutions
-    left_pipette.pick_up_tip()
+    p20_pipette.pick_up_tip()
 
-    # dispense diluent in working test tubes
-    for i, source_tube in enumerate(tube_coordinates):
+    # dispense water in working test tubes
+    for i, source_tube in enumerate(stock_coordinates):
    
-        # transfer the calculated volumes of diluent to the working solution tubes
-        left_pipette.aspirate(diluent_volumes[i], reservoir['A1'])
-        left_pipette.dispense(diluent_volumes[i], working_solutions[tube_coordinates[i]])
-        left_pipette.blow_out()
-        left_pipette.touch_tip(speed=35)
+        # transfer the calculated volumes of water to the working solution tubes
+        p20_pipette.aspirate(water_volumes[i], Reagent_block['D1'])
+        p20_pipette.dispense(water_volumes[i], Cold_block[working_coordinates[tuple(stock_coordinates)][i]])
+        p20_pipette.blow_out()
+        p20_pipette.touch_tip(speed=35)
 
-    left_pipette.drop_tip()
+    p20_pipette.drop_tip()
 
     # add antibodies and mix
-    for i, source_tube in enumerate(tube_coordinates):
+    for i, source_tube in enumerate(stock_coordinates):
         # transfer the calculated volumes of stock solution to the working solution tubes
-        left_pipette.pick_up_tip()
-        left_pipette.aspirate(Ab_volumes[i], stock_solutions[tube_coordinates[i]])
-        left_pipette.dispense(Ab_volumes[i], working_solutions[tube_coordinates[i]])
+        p20_pipette.pick_up_tip()
+        p20_pipette.aspirate(Ab_volumes[i], stock_solutions[stock_coordinates[i]])
+        p20_pipette.dispense(Ab_volumes[i], working_solutions[working_coordinates[tuple(stock_coordinates)][i]])
 
         # mix the solution in the working solution tube
-        left_pipette.mix(10, 100, working_solutions[tube_coordinates[i]])
-        left_pipette.blow_out()
-        left_pipette.touch_tip(speed=35)
-        left_pipette.drop_tip()
+        p20_pipette.mix(10, 100, working_solutions[working_coordinates[tuple(stock_coordinates)][i]])
+        p20_pipette.blow_out()
+        p20_pipette.touch_tip(speed=35)
+        p20_pipette.drop_tip()
