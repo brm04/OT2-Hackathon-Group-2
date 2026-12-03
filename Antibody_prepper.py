@@ -58,7 +58,7 @@ def run(protocol: protocol_api.ProtocolContext):
 
     # set the working concentration to 0.43286 mg/mL such that it contains 3 ug of Ab in 7 uL solutions
     working_concentration_mg_per_mL = 0.4286
-    working_volume_uL = 7.0
+    working_volume_uL = 14.0
 
     # associate each tube coordinate with its concentration
     for row in csv_rows:
