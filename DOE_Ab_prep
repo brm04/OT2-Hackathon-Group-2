@@ -19,8 +19,8 @@ A3,0.6
 A4,3.0
 A5,0.9
 A6,0.8
-B1,1.2
-B2,0.43
+A7,1.2
+A8,0.43
 '''
 
 # read labware
@@ -34,8 +34,8 @@ def run(protocol: protocol_api.ProtocolContext):
     reagent_block = protocol.load_labware("opentrons_24_aluminumblock_nest_1.5ml_snapcap","8")
 
     #Cold block
-    cold_block = protocol.load_module("temperatureModuleV2", "1")
-    antibody_block = cold_block.load_labware("opentrons_24_aluminumblock_nest_1.5ml_snapcap", "1.5mL Block")
+    # cold_block = protocol.load_module("temperatureModuleV2", "1")
+    antibody_block = protocol.load_labware("96_wellplate", "1")
     # cold_block.set_temperature(4)
 
     # read the csv data into a list 
@@ -52,8 +52,7 @@ def run(protocol: protocol_api.ProtocolContext):
 
     # set the working tube coordinates 
     working_coordinates = [
-    "C1", "C2", "C3", "C4", "C5", "C6",
-    "D1", "D2", "D3", "D4", "D5", "D6"
+    "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8"
     ]
 
     # set the working concentration to 0.43286 mg/mL such that it contains 3 ug of Ab in 7 uL solutions
