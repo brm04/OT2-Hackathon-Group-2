@@ -68,17 +68,17 @@ NUM_ANTIBODIES = 12
 def run(protocol: protocol_api.ProtocolContext):
     # Labware definitions ======================================================================
     # Tips and pipettes
-    tiprack_20_1 = protocol.load_labware("opentrons_96_tiprack_20ul", 7)
-    tiprack_20_2 = protocol.load_labware("opentrons_96_tiprack_20ul", 10)
+    tiprack_20_1 = protocol.load_labware("opentrons_96_tiprack_20ul", 10)
+    tiprack_20_2 = protocol.load_labware("opentrons_96_tiprack_20ul", 11)
     p20 = protocol.load_instrument("p20_single_gen2", "left", tip_racks=[tiprack_20_1, tiprack_20_2])
-    tiprack_1000 = protocol.load_labware("opentrons_96_tiprack_1000ul", 11)
+    tiprack_1000 = protocol.load_labware("opentrons_96_tiprack_1000ul", 9)
     p1000 = protocol.load_instrument("p1000_single_gen2", "right", tip_racks=[tiprack_1000])
 
     # Reagent block
-    reagent_block = protocol.load_labware("opentrons_24_aluminumblock_nest_1.5ml_snapcap", 8)
+    reagent_block = protocol.load_labware("opentrons_24_aluminumblock_nest_1.5ml_snapcap", 6)
 
     # Heat + cold block
-    heat_plus_cold_block = protocol.load_module("temperature module", 9)
+    heat_plus_cold_block = protocol.load_module("temperature module", 7)
     pcr_block = heat_plus_cold_block.load_labware("biorad_96_wellplate_200ul_pcr", "linker mix + SDS-PAGE samples")    
 
     # Cold block
@@ -329,4 +329,103 @@ def run(protocol: protocol_api.ProtocolContext):
         f"120 min. Then return tubes (caps open) to the SAME positions and resume."
     )
 
+
+
+
+
+
     # 3. Clean up with MWCO filter (remove unbound linkers) =====================
+
+    heat_plus_cold_block.set_temperature(COLD_TEMP_C)  # Set temperature module
+
+    # Show current step
+    protocol.comment(f"STEP 3: Top up to 500 µL with storage buffer")
+
+    # Add 500 µL of Storage Buffer    - YUWEN
+    # Transfer 500 µL to a 100 kDa MWCO filter fitted with collection tube (UFC5100)
+
+    # 4. Conjugate Linker 2 to Tn5 enzyme ===================================
+    # Define helper function for quality control + small volume pipettint
+    def add_small(src, dest, vol, mix_vol, viscous=False):
+        """Fresh tip, dispense into the liquid at the bottom, then mix in."""
+        if vol < p20.min_volume:
+            protocol.comment(
+                f"WARNING: {vol} µL is below the P20 minimum ({p20.min_volume} µL); "
+                "accuracy is reduced — consider pre-diluting this reagent."
+            )
+        p20.pick_up_tip()
+        rate = 0.3 if viscous else 1.0
+        p20.aspirate(vol, src.bottom(1), rate=rate)
+        if viscous:
+            protocol.delay(seconds=3)
+        p20.touch_tip(src, v_offset=-2, speed=20)
+        p20.dispense(vol, dest.bottom(1), rate=rate)
+        if mix_vol:
+            p20.mix(6, mix_vol, dest.bottom(1), rate=0.5)
+        p20.blow_out(dest.bottom(3))
+        p20.touch_tip(dest, v_offset=-3, speed=20)
+        p20.drop_tip()
+    
+    def take_qc(sources, dests, label):
+        protocol.comment(f"QC sampling ({label}): 2 µL -> cold 0.2 mL tubes")
+        for src, dst in zip(sources, dests):
+            add_small(src, dst, 2, mix_vol=0)
+
+    cold_block.set_temperature(COLD_TEMP_C)  # Set temperature module
+
+    # MANUAL - Centrifuge down to 15 µL, separate filter from collection tube, transfer filter in a new tube, centrifuge again -> sample in tube
+    # Pause robot while client does MWCO clean up
+    protocol.pause(
+        "MANUAL MWCO CLEAN-UP: cap filters, balance rotor, spin 14,000 g ~18 min "
+        "(10-30 min) until ~15 µL remains. Invert each filter into a NEW LoBind tube, "
+        "spin 1,000 g 2 min. Place recovered-sample tubes in slot 3 at the SAME positions "
+        "as the antibody tubes (caps open). Resume when ready."
+    )
+
+    # Transfer 2 µL to 0.2 mL tube (4°C) for QC (SDS-PAGE)
+    take_qc(sample_tubes, qc1, "post-cleanup")
+
+    heat_plus_cold_block.set_temperature(ROOM_TEMP_C)  # Set temperature module
+
+    # Show current step
+    protocol.comment(f"STEP 4: Adding 0.88 µL Tn5 enzyme 1 to each sample")
+
+    # Add 0.88 µL of Tn5 enzyme to 13 µL cleaned-up antibody-linker product
+
+    # Incubate for 1 hour at RT.
+    protocol.delay(minutes=60, msg="Tn5 1 enzyme conjugation at room temperature")
+    
+    # Transfer 2 µL to 0.2 mL tube (4°C) for QC (SDS-PAGE)
+    take_qc(sample_tubes, qc2, "post-Tn5 conjugation")
+
+
+    # 5. Dimerise Tn5 to form an active enzyme complex =====================================
+    # Calculate volumes required
+    mm_per_sample = sum(DIMER_RECIPE_UL.values())
+    mm_vols = {k: round(v * 12, 2) for k, v in DIMER_RECIPE_UL.items()}
+
+    cold_block.set_temperature(COLD_TEMP_C)  # Set temperature module
+    heat_plus_cold_block.set_temperature(ROOM_TEMP_C)  # Set temperature module
+
+    # Make master mix
+    # Show current step
+    protocol.comment(
+        f"STEP 5: Building dimerisation master mix ({mm_per_sample:.2f} µL/sample x "
+        f"12) in slot 8 C1"
+    )
+
+
+    # Distribute master mix to each enzyme complex
+    # Show current step
+    protocol.comment(f"Distributing master mix to each enzyme complex (~{ENZYME_COMPLEX_UL} µL)")
+
+    # Incubate for 1 hour at RT
+    protocol.delay(minutes=60, msg="Tn5 dimerisation at room temperature")
+
+
+    # End of run =========================================================
+    cold_block.set_temperature(COLD_TEMP_C)  # Set temperature module
+
+    # Show final comment
+    protocol.comment("a"
+    )

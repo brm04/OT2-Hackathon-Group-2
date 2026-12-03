@@ -369,7 +369,7 @@ def run(protocol: protocol_api.ProtocolContext):
         "#5E35B1",
     )
 
-    rxn_mod.set_temperature(COLD_TEMP_C)  # Set temperature module
+    heat_plus_cold_block.set_temperature(COLD_TEMP_C)  # Set temperature module
 
     # Show current step
     protocol.comment(f"STEP 3: Top up to {CLEANUP_TOTAL_UL} µL with storage buffer")
