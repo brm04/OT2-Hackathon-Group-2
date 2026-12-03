@@ -132,19 +132,6 @@ def run(protocol: protocol_api.ProtocolContext):
     qc2 = pcr_block.rows_by_name()["H"][0:12]
 
 
-    # Define global helpers
-    # Define liquid tags ================================================
-    def tag(wells, name, vol, color):
-        liquid = protocol.define_liquid(name, display_color=color)
-        for w in wells if isinstance(wells, list) else [wells]:
-            if vol > w.max_volume:
-                raise ValueError(
-                        f"{name}: {vol:.0f} µL needed but {w.display_name} holds {w.max_volume:.0f} µL"
-                )
-            w.load_liquid(liquid, volume=vol)
-            protocol.comment(f"Load: {name} >= {vol:.1f} µL -> {w.display_name}")
-
-
     # Calculate antibody volumes from user input ===============================================
     # read the csv data into a list 
     ab_data = ANTIBODY_STOCKS_CSV.splitlines()[1:] # Discard the blank first line.
@@ -201,12 +188,6 @@ def run(protocol: protocol_api.ProtocolContext):
         Ab_volumes.append(Ab_vol)
         diluent_volumes.append(diluent_vol)
 
-    # Tag stocks and diluent
-    for i, row in enumerate(ab_rows):
-        tag(stock_tubes[i], f"Ab{i + 1} stock ({row['concentration_mg_per_mL']} mg/mL)",
-            Ab_volumes[i] + 2, "#B39DDB")
-    tag(diluent, "Diluent", sum(diluent_volumes) + 1000, "#E1F5FE")
-
     # chill the antibody block before preparing working solutions
     cold_block.set_temperature(COLD_TEMP_C)
 
@@ -245,10 +226,6 @@ def run(protocol: protocol_api.ProtocolContext):
     linker_total = sum(linker_per_sample) * LINKER_OVERAGE  # extra so the last tubes aren't short
     linker1_vol = round(linker_total * LINKER1_RATIO / (LINKER1_RATIO + LINKER2_RATIO), 2)
     linker2_vol = round(linker_total * LINKER2_RATIO / (LINKER1_RATIO + LINKER2_RATIO), 2)
-
-    # Tag liquids
-    tag(linker1, "Linker 1 (33 µM)", linker1_vol + 5, "#4CAF50")
-    tag(linker2, "Linker 2 (330 µM)", linker2_vol + 5, "#8BC34A")
 
     # Show current step
     cold_block.set_temperature(COLD_TEMP_C)  # Set temperature module
@@ -305,10 +282,6 @@ def run(protocol: protocol_api.ProtocolContext):
     # 2. Crosslink Linker 1 to antibody =========================================================
     # Calculate volumes required
     linker_per_sample = [ANTIBODY_WORKING_UG * LINKER_UL_PER_UG_ANTIBODY] * NUM_ANTIBODIES
-    
-    # Tag
-    tag(linker_mix, "Linker mix", sum(linker_per_sample) * LINKER_OVERAGE, "#689F38")
-    tag(sample_tubes, "Antibody", ANTIBODY_WORKING_UL , "#7E57C2")
 
     heat_plus_cold_block.set_temperature(COLD_TEMP_C)  # Set temperature module
 
@@ -356,3 +329,4 @@ def run(protocol: protocol_api.ProtocolContext):
         f"120 min. Then return tubes (caps open) to the SAME positions and resume."
     )
 
+    # 3. Clean up with MWCO filter (remove unbound linkers) =====================
