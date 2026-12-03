@@ -1,3 +1,4 @@
+import csv
 from typing import Any, cast
 
 from opentrons import protocol_api
@@ -5,10 +6,25 @@ from opentrons import types
 
 metadata = {
     "protocolName": "Probe conjugation 1/3 - Linker mix + antibody",
-    "description": "Steps 1-2: linker conjugation, then linker product added to antibodies. "
-    "Ends before the manual UV crosslink. Next: Protocol 2.",
+    "description": "Steps 1-2: linker conjugation, antibody normalisation with diluent, then "
+    "linker product added to antibodies. Ends before the manual UV crosslink. Next: Protocol 2.",
     "author": "Group 2",
 }
+
+# Antibody stock concentrations (from Antibody_prepper.py) ====================
+# One row per antibody, in sample order (Ab1, Ab2, ...). `source_tube` is the
+# stock tube position in the slot 5 stock rack. Only the first `num_samples`
+# rows are used. Each stock is diluted to antibody_ug / antibody_volume_ul
+# (mg/mL == µg/µL) in a final volume of antibody_volume_ul.
+ANTIBODY_STOCKS_CSV = """
+source_tube,concentration_mg_per_mL
+A1,5.0
+A2,10.0
+A3,6.0
+A4,3.5
+B1,8.0
+B2,12.0
+"""
 
 requirements = {"robotType": "OT-2", "apiLevel": "2.26"}
 
@@ -37,7 +53,7 @@ def add_parameters(parameters: protocol_api.ParameterContext):
     parameters.add_float(
         variable_name="antibody_volume_ul",
         display_name="Antibody volume per tube",
-        description="Starting liquid volume in each antibody tube.",
+        description="Final volume per tube after normalising (stock + diluent). Target = mass / volume.",
         default=10.0,
         minimum=1.0,
         maximum=200.0,
@@ -117,7 +133,7 @@ def run(protocol: protocol_api.ProtocolContext):
 
     # Define deck ========================================
     # Tips
-    tips20 = [protocol.load_labware("opentrons_96_tiprack_20ul", s) for s in (1, 2)]
+    tips20 = [protocol.load_labware("opentrons_96_tiprack_20ul", s) for s in (7, 10)]
 
     # Pipettes
     p20 = protocol.load_instrument("p20_single_gen2", "left", tip_racks=tips20)
@@ -133,6 +149,12 @@ def run(protocol: protocol_api.ProtocolContext):
     # Reagent tube racks
     reagents = protocol.load_labware("opentrons_24_tuberack_nest_1.5ml_snapcap", 8, "RT reagents")
 
+    # Antibody stocks (un-normalised) and diluent for normalisation
+    stocks = protocol.load_labware(
+        "opentrons_24_tuberack_nest_1.5ml_snapcap", 5, "Antibody stocks"
+    )
+    diluent_res = protocol.load_labware("nest_12_reservoir_15ml", 9, "Diluent")
+
 
     # Define reagent locations =================================================
     # Linker mix
@@ -144,6 +166,9 @@ def run(protocol: protocol_api.ProtocolContext):
     # RT reagents
     linker1          = reagents["A1"]
     linker2          = reagents["A2"]
+
+    # Diluent for antibody normalisation
+    diluent          = diluent_res["A1"]
 
 
     # Define global helpers
@@ -244,25 +269,94 @@ def run(protocol: protocol_api.ProtocolContext):
     ]
 
     # Define specific helpers
+    P20_MIN_UL = 1.0  # smallest volume the p20 can reliably move
+    STOCK_DEAD_UL = 5  # extra stock/diluent to load to cover dead volume
 
+    # Read antibody stock concentrations (first n rows, in sample order)
+    stock_rows = list(csv.DictReader(ANTIBODY_STOCKS_CSV.strip().splitlines()))
+    if len(stock_rows) < n:
+        raise ValueError(
+            f"num_samples = {n} but ANTIBODY_STOCKS_CSV only lists {len(stock_rows)} stocks."
+        )
+    stock_rows = stock_rows[:n]
 
     # Calculate volumes required
     linker_per_sample = [s["antibody_ug"] * LINKER_UL_PER_UG_ANTIBODY for s in SAMPLES]
 
+    # Normalisation (C1V1 = C2V2): target mg/mL == µg/µL
+    target_conc = params.antibody_ug / params.antibody_volume_ul
+    final_vol = params.antibody_volume_ul
+    for s, row in zip(SAMPLES, stock_rows):
+        stock_conc = float(row["concentration_mg_per_mL"])
+        ab_vol = round(target_conc * final_vol / stock_conc, 2)
+        if ab_vol > final_vol:
+            raise ValueError(
+                f"{s['name']} stock {row['source_tube']} ({stock_conc} mg/mL) is more dilute "
+                f"than the target ({target_conc:.2f} mg/mL). Lower antibody_ug or raise "
+                "antibody_volume_ul."
+            )
+        if ab_vol < P20_MIN_UL:
+            raise ValueError(
+                f"{s['name']} needs {ab_vol} µL of stock {row['source_tube']} "
+                f"({stock_conc} mg/mL), below the p20 minimum of {P20_MIN_UL} µL. "
+                "Raise antibody_volume_ul or pre-dilute the stock."
+            )
+        s["stock_tube"] = stocks[row["source_tube"]]
+        s["stock_conc"] = stock_conc
+        s["stock_ul"] = ab_vol
+        s["diluent_ul"] = round(final_vol - ab_vol, 2)
+
     # Tag
-    tag(sample_tubes, "Antibody", params.antibody_volume_ul, "#7E57C2")
+    for s in SAMPLES:
+        tag(s["stock_tube"], f"{s['name']} stock ({s['stock_conc']} mg/mL)",
+            s["stock_ul"] + STOCK_DEAD_UL, "#7E57C2")
+    tag(diluent, "Antibody diluent",
+        sum(s["diluent_ul"] for s in SAMPLES) * OVERAGE + STOCK_DEAD_UL, "#90CAF9")
 
     rxn_mod.set_temperature(COLD_TEMP_C)  # Set temperature module
 
-    # Pause robot while client loads antibody tubes
+    # Pause robot while client loads antibody stocks + empty normalisation tubes
     protocol.pause(
-        "Load antibody LoBind tubes (caps open) into slot 3 block: "
-        + ", ".join(f"{s['name']}->{t.well_name}" for s, t in zip(SAMPLES, sample_tubes))
+        f"Load antibody stocks in slot 5 and diluent in slot 9 A1. Place EMPTY LoBind tubes "
+        "(caps open) in the reaction block: "
+        + ", ".join(
+            f"{s['name']} {s['stock_tube'].well_name}->{t.well_name}"
+            for s, t in zip(SAMPLES, sample_tubes)
+        )
         + ". Resume when ready."
     )
 
+    # Normalise antibodies with diluent ========================================
+    protocol.comment(
+        f"STEP 2a: Normalising antibodies to {target_conc:.2f} mg/mL in {final_vol} µL"
+    )
+
+    # Diluent first - one tip, dispense at the top of the empty tubes
+    p20.pick_up_tip()
+    for s, tube in zip(SAMPLES, sample_tubes):
+        if s["diluent_ul"] <= 0:
+            continue
+        p20.transfer(
+            s["diluent_ul"], diluent, tube.top(z=-2), new_tip="never", blow_out=True,
+            blowout_location="destination well",
+        )
+    p20.drop_tip()
+
+    # Then antibody stock - fresh tip per antibody, mix into the diluent
+    for s, tube in zip(SAMPLES, sample_tubes):
+        p20.pick_up_tip()
+        p20.transfer(s["stock_ul"], s["stock_tube"], tube, new_tip="never")
+        p20.mix(5, min(15.0, final_vol * 0.5), tube)
+        p20.blow_out(tube.top(z=-2))
+        p20.touch_tip(tube, speed=35)
+        p20.drop_tip()
+        protocol.comment(
+            f"{s['name']}: {s['stock_ul']} µL stock + {s['diluent_ul']} µL diluent -> "
+            f"{tube.well_name}"
+        )
+
     # Show current step
-    protocol.comment("STEP 2: Adding linker product to antibodies")
+    protocol.comment("STEP 2b: Adding linker product to antibodies")
 
     # Mix 1 µL of Linker 1/2 per 1 µg of antibody in a LoBind 1.5 mL Eppendorf tube
     # Mix
