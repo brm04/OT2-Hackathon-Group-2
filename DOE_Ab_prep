@@ -52,7 +52,7 @@ def run(protocol: protocol_api.ProtocolContext):
 
     # set the working tube coordinates 
     working_coordinates = [
-    "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8"
+    "A2", "B2", "C2", "D2", "E2", "F2", "G2", "H2"
     ]
 
     # set the working concentration to 0.43286 mg/mL such that it contains 3 ug of Ab in 7 uL solutions
@@ -90,11 +90,299 @@ def run(protocol: protocol_api.ProtocolContext):
     for i, source_tube in enumerate(stock_coordinates):
         # transfer the calculated volumes of stock solution to the working solution tubes
         p20.pick_up_tip()
-        p20.aspirate(Ab_volumes[i], antibody_block[stock_coordinates[i]], rate=1)
+        p20.aspirate(Ab_volumes[i], reagent_block[stock_coordinates[i]], rate=1)
         p20.dispense(Ab_volumes[i], antibody_block[working_coordinates[i]], rate=1)
 
         # mix the solution in the working solution tube
         p20.mix(3, 5, antibody_block[working_coordinates[i]])
+        p20.blow_out()
+        p20.touch_tip(speed=35)
+        p20.drop_tip()
+
+    # set the working tube coordinates 
+    working_coordinates = [
+    "A3", "B3", "C3", "D3", "E3", "F3", "G3", "H3"
+    ]
+
+     # prepare equimolar antibody solutions
+    p20.pick_up_tip()
+
+    # dispense water in working test tubes
+    for i, source_tube in enumerate(stock_coordinates):
+   
+        # transfer the calculated volumes of water to the working solution tubes
+        p20.aspirate(water_volumes[i], reagent_block['D1'], rate=7)
+        p20.dispense(water_volumes[i], antibody_block[working_coordinates[i]], rate=7)
+        p20.blow_out()
+        p20.touch_tip(speed=35)
+
+    p20.drop_tip()
+
+    # add antibodies and mix
+    for i, source_tube in enumerate(stock_coordinates):
+        # transfer the calculated volumes of stock solution to the working solution tubes
+        p20.pick_up_tip()
+        p20.aspirate(Ab_volumes[i], reagent_block[stock_coordinates[i]], rate=7)
+        p20.dispense(Ab_volumes[i], antibody_block[working_coordinates[i]], rate=7)
+
+        # mix the solution in the working solution tube
+        p20.mix(10, 10, antibody_block[working_coordinates[i]])
+        p20.blow_out()
+        p20.touch_tip(speed=35)
+        p20.drop_tip()
+
+    # set the working tube coordinates 
+    working_coordinates = [
+    "A4", "B4", "C4", "D4", "E4", "F4", "G4", "H4"
+    ]
+
+     # prepare equimolar antibody solutions
+    p20.pick_up_tip()
+
+    # dispense water in working test tubes
+    for i, source_tube in enumerate(stock_coordinates):
+   
+        # transfer the calculated volumes of water to the working solution tubes
+        p20.aspirate(water_volumes[i], reagent_block['D1'], rate=1)
+        p20.dispense(water_volumes[i], antibody_block[working_coordinates[i]], rate=7)
+        p20.blow_out()
+        p20.touch_tip(speed=35)
+
+    p20.drop_tip()
+
+    # add antibodies and mix
+    for i, source_tube in enumerate(stock_coordinates):
+        # transfer the calculated volumes of stock solution to the working solution tubes
+        p20.pick_up_tip()
+        p20.aspirate(Ab_volumes[i], reagent_block[stock_coordinates[i]], rate=1)
+        p20.dispense(Ab_volumes[i], antibody_block[working_coordinates[i]], rate=7)
+
+        # mix the solution in the working solution tube
+        p20.mix(10, 10, antibody_block[working_coordinates[i]])
+        p20.blow_out()
+        p20.touch_tip(speed=35)
+        p20.drop_tip()
+
+# set the working tube coordinates 
+    working_coordinates = [
+    "A5", "B5", "C5", "D5", "E5", "F5", "G5", "H5"
+    ]
+
+     # prepare equimolar antibody solutions
+    p20.pick_up_tip()
+
+    # dispense water in working test tubes
+    for i, source_tube in enumerate(stock_coordinates):
+   
+        # transfer the calculated volumes of water to the working solution tubes
+        p20.aspirate(water_volumes[i], reagent_block['D1'], rate=1)
+        p20.dispense(water_volumes[i], antibody_block[working_coordinates[i]], rate=1)
+        p20.blow_out()
+        p20.touch_tip(speed=35)
+
+    p20.drop_tip()
+
+    # add antibodies and mix
+    for i, source_tube in enumerate(stock_coordinates):
+        # transfer the calculated volumes of stock solution to the working solution tubes
+        p20.pick_up_tip()
+        p20.aspirate(Ab_volumes[i], reagent_block[stock_coordinates[i]], rate=1)
+        p20.dispense(Ab_volumes[i], antibody_block[working_coordinates[i]], rate=1)
+
+        # mix the solution in the working solution tube
+        p20.mix(10, 10, antibody_block[working_coordinates[i]])
+        p20.blow_out()
+        p20.touch_tip(speed=35)
+        p20.drop_tip()
+
+# set the working tube coordinates 
+    working_coordinates = [
+    "A6", "B6", "C6", "D6", "E6", "F6", "G6", "H6"
+    ]
+
+     # prepare equimolar antibody solutions
+    p20.pick_up_tip()
+
+    # dispense water in working test tubes
+    for i, source_tube in enumerate(stock_coordinates):
+   
+        # transfer the calculated volumes of water to the working solution tubes
+        p20.aspirate(water_volumes[i], reagent_block['D1'], rate=1)
+        p20.dispense(water_volumes[i], antibody_block[working_coordinates[i]], rate=1)
+        p20.blow_out()
+        p20.touch_tip(speed=35)
+
+    p20.drop_tip()
+
+    # add antibodies and mix
+    for i, source_tube in enumerate(stock_coordinates):
+        # transfer the calculated volumes of stock solution to the working solution tubes
+        p20.pick_up_tip()
+        p20.aspirate(Ab_volumes[i], reagent_block[stock_coordinates[i]], rate=1)
+        p20.dispense(Ab_volumes[i], antibody_block[working_coordinates[i]], rate=1)
+
+        # mix the solution in the working solution tube
+        p20.mix(3, 10, antibody_block[working_coordinates[i]])
+        p20.blow_out()
+        p20.touch_tip(speed=35)
+        p20.drop_tip()
+
+    # set the working tube coordinates 
+    working_coordinates = [
+    "A7", "B7", "C7", "D7", "E7", "F7", "G7", "H7"
+    ]
+
+     # prepare equimolar antibody solutions
+    p20.pick_up_tip()
+
+    # dispense water in working test tubes
+    for i, source_tube in enumerate(stock_coordinates):
+   
+        # transfer the calculated volumes of water to the working solution tubes
+        p20.aspirate(water_volumes[i], reagent_block['D1'], rate=7)
+        p20.dispense(water_volumes[i], antibody_block[working_coordinates[i]], rate=1)
+        p20.blow_out()
+        p20.touch_tip(speed=35)
+
+    p20.drop_tip()
+
+    # add antibodies and mix
+    for i, source_tube in enumerate(stock_coordinates):
+        # transfer the calculated volumes of stock solution to the working solution tubes
+        p20.pick_up_tip()
+        p20.aspirate(Ab_volumes[i], reagent_block[stock_coordinates[i]], rate=7)
+        p20.dispense(Ab_volumes[i], antibody_block[working_coordinates[i]], rate=1)
+
+        # mix the solution in the working solution tube
+        p20.mix(3, 5, antibody_block[working_coordinates[i]])
+        p20.blow_out()
+        p20.touch_tip(speed=35)
+        p20.drop_tip()
+
+    # set the working tube coordinates 
+    working_coordinates = [
+    "A8", "B8", "C8", "D8", "E8", "F8", "G8", "H8"
+    ]
+
+     # prepare equimolar antibody solutions
+    p20.pick_up_tip()
+
+    # dispense water in working test tubes
+    for i, source_tube in enumerate(stock_coordinates):
+   
+        # transfer the calculated volumes of water to the working solution tubes
+        p20.aspirate(water_volumes[i], reagent_block['D1'], rate=7)
+        p20.dispense(water_volumes[i], antibody_block[working_coordinates[i]], rate=7)
+        p20.blow_out()
+        p20.touch_tip(speed=35)
+
+    p20.drop_tip()
+
+    # add antibodies and mix
+    for i, source_tube in enumerate(stock_coordinates):
+        # transfer the calculated volumes of stock solution to the working solution tubes
+        p20.pick_up_tip()
+        p20.aspirate(Ab_volumes[i], reagent_block[stock_coordinates[i]], rate=7)
+        p20.dispense(Ab_volumes[i], antibody_block[working_coordinates[i]], rate=7)
+
+        # mix the solution in the working solution tube
+        p20.mix(3, 5, antibody_block[working_coordinates[i]])
+        p20.blow_out()
+        p20.touch_tip(speed=35)
+        p20.drop_tip()
+
+    # set the working tube coordinates 
+    working_coordinates = [
+    "A9", "B9", "C9", "D9", "E9", "F9", "G9", "H9"
+    ]
+
+     # prepare equimolar antibody solutions
+    p20.pick_up_tip()
+
+    # dispense water in working test tubes
+    for i, source_tube in enumerate(stock_coordinates):
+   
+        # transfer the calculated volumes of water to the working solution tubes
+        p20.aspirate(water_volumes[i], reagent_block['D1'], rate=7)
+        p20.dispense(water_volumes[i], antibody_block[working_coordinates[i]], rate=7)
+        p20.blow_out()
+        p20.touch_tip(speed=35)
+
+    p20.drop_tip()
+
+    # add antibodies and mix
+    for i, source_tube in enumerate(stock_coordinates):
+        # transfer the calculated volumes of stock solution to the working solution tubes
+        p20.pick_up_tip()
+        p20.aspirate(Ab_volumes[i], reagent_block[stock_coordinates[i]], rate=7)
+        p20.dispense(Ab_volumes[i], antibody_block[working_coordinates[i]], rate=7)
+
+        # mix the solution in the working solution tube
+        p20.mix(10, 5, antibody_block[working_coordinates[i]])
+        p20.blow_out()
+        p20.touch_tip(speed=35)
+        p20.drop_tip()
+
+    # set the working tube coordinates 
+    working_coordinates = [
+    "A10", "B10", "C10", "D10", "E10", "F10", "G10", "H10"
+    ]
+
+     # prepare equimolar antibody solutions
+    p20.pick_up_tip()
+
+    # dispense water in working test tubes
+    for i, source_tube in enumerate(stock_coordinates):
+   
+        # transfer the calculated volumes of water to the working solution tubes
+        p20.aspirate(water_volumes[i], reagent_block['D1'], rate=1)
+        p20.dispense(water_volumes[i], antibody_block[working_coordinates[i]], rate=7)
+        p20.blow_out()
+        p20.touch_tip(speed=35)
+
+    p20.drop_tip()
+
+    # add antibodies and mix
+    for i, source_tube in enumerate(stock_coordinates):
+        # transfer the calculated volumes of stock solution to the working solution tubes
+        p20.pick_up_tip()
+        p20.aspirate(Ab_volumes[i], reagent_block[stock_coordinates[i]], rate=1)
+        p20.dispense(Ab_volumes[i], antibody_block[working_coordinates[i]], rate=7)
+
+        # mix the solution in the working solution tube
+        p20.mix(3, 10, antibody_block[working_coordinates[i]])
+        p20.blow_out()
+        p20.touch_tip(speed=35)
+        p20.drop_tip()
+
+    # set the working tube coordinates 
+    working_coordinates = [
+    "A11", "B11", "C11", "D11", "E11", "F11", "G11", "H11"
+    ]
+
+     # prepare equimolar antibody solutions
+    p20.pick_up_tip()
+
+    # dispense water in working test tubes
+    for i, source_tube in enumerate(stock_coordinates):
+   
+        # transfer the calculated volumes of water to the working solution tubes
+        p20.aspirate(water_volumes[i], reagent_block['D1'], rate=7)
+        p20.dispense(water_volumes[i], antibody_block[working_coordinates[i]], rate=1)
+        p20.blow_out()
+        p20.touch_tip(speed=35)
+
+    p20.drop_tip()
+
+    # add antibodies and mix
+    for i, source_tube in enumerate(stock_coordinates):
+        # transfer the calculated volumes of stock solution to the working solution tubes
+        p20.pick_up_tip()
+        p20.aspirate(Ab_volumes[i], reagent_block[stock_coordinates[i]], rate=7)
+        p20.dispense(Ab_volumes[i], antibody_block[working_coordinates[i]], rate=1)
+
+        # mix the solution in the working solution tube
+        p20.mix(10, 5, antibody_block[working_coordinates[i]])
         p20.blow_out()
         p20.touch_tip(speed=35)
         p20.drop_tip()
