@@ -28,6 +28,11 @@ P1000_Z = 5.0
 # above the liquid, and holds for "drip_delay" seconds so glycerol on the tip runs back down.
 DRIP_BELOW_RIM = 5.0
 
+# After dripping, the tip rises this far above the tube rim before any sideways move. Moving
+# between wells of the same labware, the OT-2 only lifts just over the labware's defined top,
+# so starting from inside a tube the tip can catch the rim on its way to the next tube.
+SAFE_ABOVE_RIM = 10.0
+
 # Stage 1: P1000 tests (252 uL 100% glycerol dye mix -> 231 uL dyed aqueous buffer)
 STAGE1_TESTS = [
     {   # Stage 0 winner, repeated as the baseline
@@ -136,6 +141,7 @@ def run(protocol: protocol_api.ProtocolContext):
         pip.move_to(well.top(-DRIP_BELOW_RIM), speed=t["retract_speed"])
         if t["drip_delay"] > 0:
             protocol.delay(seconds=t["drip_delay"])
+        pip.move_to(well.top(SAFE_ABOVE_RIM), speed=t["retract_speed"])
 
     # Single test function for both stages, with parameterized pipette and test dict
     def run_single_test(pip: protocol_api.InstrumentContext, t: dict, dst_name: str) -> None:
