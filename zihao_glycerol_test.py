@@ -3,7 +3,7 @@ from opentrons import protocol_api
 metadata = {
     "protocolName": "OT-2 Glycerol Pipetting & Mixing Test (Tn5 Step 5)",
     "author": "ZihaoYang Group2",
-    "description": "Stage 0 volume check (dispense into empty tared tubes + manual pause per method), then reagent-block parameter sweep for 100%_glycerol 252 uL prep/mix (P1000) and ~61%_glycerol 12.08 uL dispensing (P20)",
+    "description": "Stage 0 volume check (dispense into empty tared tubes + manual pause per method), then reagent-block parameter sweep for 100%_glycerol 252 uL prep/mix (P1000) and ~60%_glycerol mix 16 uL into 8 uL water, 2:1 (P20)",
 }
 requirements = {
     "robotType": "OT-2",
@@ -50,11 +50,11 @@ STAGE1_TESTS = [
     },
 ]
 
-# Stage 2: P20 tests (12.08 uL ~60% glycerol dye Master Mix from A3 -> pre-filled 12 uL water, ~24 uL final)
+# Stage 2: P20 tests (2:1 mix: 16 uL ~60% glycerol dye Master Mix from A3 -> pre-filled 8 uL water, 24 uL final; max asp 19 uL < P20 20 uL)
 STAGE2_TESTS = [
     {
         "name": "S2_Std_Fwd", "src": "A3", "dsts": ["C1", "C2", "C3"],
-        "vol": 12.08, "reverse_ul": 0.0,
+        "vol": 16.0, "reverse_ul": 0.0,
         "asp_rate": 7.56, "disp_rate": 7.56, "blow_rate": 7.56,
         "asp_delay": 0.0, "disp_delay": 0.0, "retract_speed": 40.0,
         "push_out": 0.0, "blow_out": True, "touch_tip": False,
@@ -63,7 +63,7 @@ STAGE2_TESTS = [
     },
     {
         "name": "S2_Slow_Push", "src": "A3", "dsts": ["C4", "C5", "C6"],
-        "vol": 12.08, "reverse_ul": 0.0,
+        "vol": 16.0, "reverse_ul": 0.0,
         "asp_rate": 2.0, "disp_rate": 1.5, "blow_rate": 2.0,
         "asp_delay": 2.0, "disp_delay": 2.0, "retract_speed": 15.0,
         "push_out": 2.0, "blow_out": False, "touch_tip": True,  # 关 blow_out 防 Triton 起泡
@@ -72,7 +72,7 @@ STAGE2_TESTS = [
     },
     {
         "name": "S2_Slow_Blow", "src": "A3", "dsts": ["D1", "D2", "D3"],
-        "vol": 12.08, "reverse_ul": 0.0,
+        "vol": 16.0, "reverse_ul": 0.0,
         "asp_rate": 2.0, "disp_rate": 1.5, "blow_rate": 2.0,
         "asp_delay": 2.0, "disp_delay": 2.0, "retract_speed": 15.0,
         "push_out": 0.0, "blow_out": True, "touch_tip": True,
@@ -81,7 +81,7 @@ STAGE2_TESTS = [
     },
     {
         "name": "S2_Reverse", "src": "A3", "dsts": ["D4", "D5", "D6"],
-        "vol": 12.08, "reverse_ul": 3.0,  # 反向移液：吸 15.08 uL，仅吐 12.08 uL，余量排入 A5
+        "vol": 16.0, "reverse_ul": 3.0,  # 反向移液：吸 19.0 uL，仅吐 16.0 uL，余量排入 A5
         "asp_rate": 2.0, "disp_rate": 1.5, "blow_rate": 2.0,
         "asp_delay": 2.0, "disp_delay": 2.0, "retract_speed": 15.0,
         "push_out": 0.0, "blow_out": False, "touch_tip": True,
@@ -124,11 +124,11 @@ def run(protocol: protocol_api.ProtocolContext):
     Gly100 = protocol.define_liquid("100%_Glycerol")
     Glymix = protocol.define_liquid("Glycerol Dye Mix")
     BufGly100 = protocol.define_liquid("Dyed Aqueous Buffer", "231 uL buffer + dye", "#457B9D")
-    BufGlymix = protocol.define_liquid("Nuclease-free Water", "188 uL diluent for OD readout", "#A8DADC")
+    BufGlymix = protocol.define_liquid("Nuclease-free Water", "8 uL water (1 part) for 2:1 glycerol mix", "#A8DADC")
     reagent_block.load_liquid(["A1", "A2", "A4", "A6"], 750, Gly100)
     reagent_block.load_liquid(["A3"], 500, Glymix)
     reagent_block.load_liquid(["B1", "B2", "B3", "B4"], 231, BufGly100)
-    reagent_block.load_liquid(["C1", "C2", "C3", "C4", "C5", "C6", "D1", "D2", "D3", "D4", "D5", "D6"], 12, BufGlymix)
+    reagent_block.load_liquid(["C1", "C2", "C3", "C4", "C5", "C6", "D1", "D2", "D3", "D4", "D5", "D6"], 8, BufGlymix)
 
     # waste well for reverse pipetting
     waste = reagent_block["A5"]
