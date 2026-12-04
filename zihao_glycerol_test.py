@@ -3,7 +3,7 @@ from opentrons import protocol_api
 metadata = {
     "protocolName": "OT-2 Glycerol Pipetting & Mixing Test (Tn5 Step 5)",
     "author": "ZihaoYang Group2",
-    "description": "Reagent-block parameter sweep for 100%_glycerol 252 uL prep/mix (P1000) and ~61%_glycerol 12.08 uL dispensing (P20)",
+    "description": "Stage 0 volume check (dispense into empty tared tubes + manual pause per method), then reagent-block parameter sweep for 100%_glycerol 252 uL prep/mix (P1000) and ~61%_glycerol 12.08 uL dispensing (P20)",
 }
 requirements = {
     "robotType": "OT-2",
@@ -50,11 +50,11 @@ STAGE1_TESTS = [
     },
 ]
 
-# Stage 2: P20 tests (aspirating 24 uL 60% glycerol dye Master Mix from A3 -> dispensing into pre-filled 12 uL water)
+# Stage 2: P20 tests (12.08 uL ~60% glycerol dye Master Mix from A3 -> pre-filled 12 uL water, ~24 uL final)
 STAGE2_TESTS = [
     {
         "name": "S2_Std_Fwd", "src": "A3", "dsts": ["C1", "C2", "C3"],
-        "vol": 24.0, "reverse_ul": 0.0,
+        "vol": 12.08, "reverse_ul": 0.0,
         "asp_rate": 7.56, "disp_rate": 7.56, "blow_rate": 7.56,
         "asp_delay": 0.0, "disp_delay": 0.0, "retract_speed": 40.0,
         "push_out": 0.0, "blow_out": True, "touch_tip": False,
@@ -63,7 +63,7 @@ STAGE2_TESTS = [
     },
     {
         "name": "S2_Slow_Push", "src": "A3", "dsts": ["C4", "C5", "C6"],
-        "vol": 24.0, "reverse_ul": 0.0,
+        "vol": 12.08, "reverse_ul": 0.0,
         "asp_rate": 2.0, "disp_rate": 1.5, "blow_rate": 2.0,
         "asp_delay": 2.0, "disp_delay": 2.0, "retract_speed": 15.0,
         "push_out": 2.0, "blow_out": False, "touch_tip": True,  # 关 blow_out 防 Triton 起泡
@@ -72,7 +72,7 @@ STAGE2_TESTS = [
     },
     {
         "name": "S2_Slow_Blow", "src": "A3", "dsts": ["D1", "D2", "D3"],
-        "vol": 24.0, "reverse_ul": 0.0,
+        "vol": 12.08, "reverse_ul": 0.0,
         "asp_rate": 2.0, "disp_rate": 1.5, "blow_rate": 2.0,
         "asp_delay": 2.0, "disp_delay": 2.0, "retract_speed": 15.0,
         "push_out": 0.0, "blow_out": True, "touch_tip": True,
@@ -81,7 +81,7 @@ STAGE2_TESTS = [
     },
     {
         "name": "S2_Reverse", "src": "A3", "dsts": ["D4", "D5", "D6"],
-        "vol": 24.0, "reverse_ul": 3.0,  # 反向移液：吸 27.0 uL，仅吐 24.0 uL，余量排入 A5
+        "vol": 12.08, "reverse_ul": 3.0,  # 反向移液：吸 15.08 uL，仅吐 12.08 uL，余量排入 A5
         "asp_rate": 2.0, "disp_rate": 1.5, "blow_rate": 2.0,
         "asp_delay": 2.0, "disp_delay": 2.0, "retract_speed": 15.0,
         "push_out": 0.0, "blow_out": False, "touch_tip": True,
@@ -89,6 +89,20 @@ STAGE2_TESTS = [
         "mix_asp_z": 2.0, "mix_disp_z": 2.0,
     },
 ]
+
+# Stage 0: volume-accuracy check. Each method above dispenses its target volume (no mixing)
+# into an EMPTY, pre-weighed tube in the stage-0 tube rack, then the robot pauses so the
+# tube can be weighed / checked before resuming.
+# P1000 methods draw from separate glycerol tubes (A4/A6) so Stage 1 sources aren't depleted.
+STAGE0_P1000_SRC = {
+    "S1_Fast_Fwd": "A4", "S1_Slow_Fwd_Blow": "A4",
+    "S1_UltraSlow_Fwd": "A6", "S1_Reverse_NoBlow": "A6",
+}
+STAGE0_P1000_DSTS = ["A1", "A2", "A3", "A4"]  # in stage0_rack, one per STAGE1_TESTS entry
+STAGE0_P20_DSTS = ["B1", "B2", "B3", "B4"]    # in stage0_rack, one per STAGE2_TESTS entry
+# approximate densities (g/mL) for the expected-mass hint in the pause message
+DENSITY_GLY100 = 1.26
+DENSITY_GLYMIX = 1.15
 
 
 def run(protocol: protocol_api.ProtocolContext):
@@ -103,12 +117,15 @@ def run(protocol: protocol_api.ProtocolContext):
     # Reagent block
     reagent_block = protocol.load_labware("opentrons_24_aluminumblock_nest_1.5ml_snapcap", "8")
 
+    # Stage 0 rack: empty, pre-weighed 1.5 mL tubes
+    stage0_rack = protocol.load_labware("opentrons_24_tuberack_nest_1.5ml_snapcap", "5")
+
     # Visualize liquids
     Gly100 = protocol.define_liquid("100%_Glycerol")
     Glymix = protocol.define_liquid("Glycerol Dye Mix")
     BufGly100 = protocol.define_liquid("Dyed Aqueous Buffer", "231 uL buffer + dye", "#457B9D")
     BufGlymix = protocol.define_liquid("Nuclease-free Water", "188 uL diluent for OD readout", "#A8DADC")
-    reagent_block.load_liquid(["A1", "A2"], 750, Gly100)
+    reagent_block.load_liquid(["A1", "A2", "A4", "A6"], 750, Gly100)
     reagent_block.load_liquid(["A3"], 500, Glymix)
     reagent_block.load_liquid(["B1", "B2", "B3", "B4"], 231, BufGly100)
     reagent_block.load_liquid(["C1", "C2", "C3", "C4", "C5", "C6", "D1", "D2", "D3", "D4", "D5", "D6"], 12, BufGlymix)
@@ -117,12 +134,15 @@ def run(protocol: protocol_api.ProtocolContext):
     waste = reagent_block["A5"]
 
     # Single test function for both stages, with parameterized pipette and test dict
-    def run_single_test(pip: protocol_api.InstrumentContext, t: dict, dst_name: str) -> None:
-        src = reagent_block[t["src"]]
-        dst = reagent_block[dst_name]
+    def run_single_test(pip: protocol_api.InstrumentContext, t: dict, dst_name: str,
+                        dst_labware=None, src_name: str = None, mix: bool = True) -> None:
+        src_name = src_name or t["src"]
+        src = reagent_block[src_name]
+        dst = (dst_labware or reagent_block)[dst_name]
         is_rev = t["reverse_ul"] > 0
+        do_mix = mix and t["mix_reps"] > 0
 
-        protocol.comment(f"[{t['name']}] {t['src']} -> {dst_name} | vol={t['vol']}uL rev={t['reverse_ul']}uL")
+        protocol.comment(f"[{t['name']}] {src_name} -> {dst_name} | vol={t['vol']}uL rev={t['reverse_ul']}uL")
         pip.pick_up_tip()
 
         # aspirate target volume
@@ -151,11 +171,11 @@ def run(protocol: protocol_api.ProtocolContext):
             pip.flow_rate.blow_out = t["blow_rate"]
             pip.blow_out(waste.top(-2))
             pip.drop_tip()
-            if t["mix_reps"] > 0:
+            if do_mix:
                 pip.pick_up_tip()
 
         # mixing in destination well
-        if t["mix_reps"] > 0:
+        if do_mix:
             for _ in range(t["mix_reps"]):
                 pip.aspirate(t["mix_vol"], dst.bottom(z=t["mix_asp_z"]), flow_rate=t["mix_rate"])
                 if t["mix_delay"] > 0:
@@ -167,7 +187,20 @@ def run(protocol: protocol_api.ProtocolContext):
             if t["touch_tip"]:
                 pip.touch_tip(dst, v_offset=-2, speed=20)
 
-        pip.drop_tip()
+        if pip.has_tip:
+            pip.drop_tip()
+
+    # Stage 0: dispense-only volume check with a manual pause after each method
+    stage0 = [(p1000, t, d, STAGE0_P1000_SRC[t["name"]], DENSITY_GLY100)
+              for t, d in zip(STAGE1_TESTS, STAGE0_P1000_DSTS)]
+    stage0 += [(p20, t, d, t["src"], DENSITY_GLYMIX)
+               for t, d in zip(STAGE2_TESTS, STAGE0_P20_DSTS)]
+    for pip, t, dst_name, src_name, rho in stage0:
+        run_single_test(pip, t, dst_name, dst_labware=stage0_rack, src_name=src_name, mix=False)
+        protocol.pause(
+            f"STAGE 0 [{t['name']}]: weigh tube {dst_name} (slot 5). "
+            f"Target {t['vol']} uL = ~{t['vol'] * rho:.1f} mg at {rho} g/mL. Record, then resume."
+        )
 
     #Run all tests in STAGE1_TESTS and STAGE2_TESTS
 
