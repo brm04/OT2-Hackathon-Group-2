@@ -90,11 +90,26 @@ def run(protocol: protocol_api.ProtocolContext):
 
 
     # Define reagent locations =======================================================================
+    # ADD LIQUID DEFINITIONS
     # Linkers
     linker1 = reagent_block["A5"]
     linker2 = reagent_block["A6"]
     linker_mix = pcr_block["A1"]
 
+    # Antibody stock solutions
+    ab1_stock = antibody_block["A1"]
+    ab2_stock = antibody_block["A2"]
+    ab3_stock = antibody_block["A3"]
+    ab4_stock = antibody_block["A4"]
+    ab5_stock = antibody_block["A5"]
+    ab6_stock = antibody_block["A6"]
+    ab7_stock = antibody_block["B1"]
+    ab8_stock = antibody_block["B2"]
+    ab9_stock = antibody_block["B3"]
+    ab10_stock = antibody_block["B4"]
+    ab11_stock = antibody_block["B5"]
+    ab12_stock = antibody_block["B6"]
+    
     # Antibody working solutions
     ab1 = antibody_block["C1"]
     ab2 = antibody_block["C2"]
