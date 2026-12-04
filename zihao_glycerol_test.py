@@ -22,13 +22,18 @@ requirements = {
 # vacuum that holds the tube on the tip and lifts it out of the rack. 5 mm keeps a gap.
 P1000_Z = 5.0
 
+# Drip height (mm below the tube rim). Instead of retracting above the tube and wiping the tip
+# on the wall (touch_tip), the tip moves straight up, stays inside the tube above the liquid,
+# and holds for "drip_delay" seconds so glycerol on the outside of the tip runs back down.
+DRIP_BELOW_RIM = 5.0
+
 STAGE1_TESTS = [
     {   # Stage 0 winner, repeated as the baseline
         "name": "S1_UltraSlow_Fwd", "src": "A1", "dst": "B1",
         "vol": 252.0, "reverse_ul": 0.0,
         "asp_rate": 15.0, "disp_rate": 15.0, "blow_rate": 15.0,
         "asp_delay": 5.0, "disp_delay": 5.0, "retract_speed": 10.0,
-        "push_out": 20.0, "blow_out": True, "touch_tip": True,
+        "push_out": 20.0, "blow_out": True, "drip_delay": 5.0,
         "mix_reps": 12, "mix_vol": 300.0, "mix_rate": 30.0, "mix_delay": 1.5,
         "asp_z": P1000_Z, "disp_z": P1000_Z,
         "mix_asp_z": P1000_Z, "mix_disp_z": P1000_Z,
@@ -38,7 +43,7 @@ STAGE1_TESTS = [
         "vol": 252.0, "reverse_ul": 0.0,
         "asp_rate": 10.0, "disp_rate": 10.0, "blow_rate": 10.0,
         "asp_delay": 8.0, "disp_delay": 8.0, "retract_speed": 5.0,
-        "push_out": 20.0, "blow_out": True, "touch_tip": True,
+        "push_out": 20.0, "blow_out": True, "drip_delay": 5.0,
         "mix_reps": 12, "mix_vol": 300.0, "mix_rate": 20.0, "mix_delay": 2.0,
         "asp_z": P1000_Z, "disp_z": P1000_Z,
         "mix_asp_z": P1000_Z, "mix_disp_z": P1000_Z,
@@ -48,7 +53,7 @@ STAGE1_TESTS = [
         "vol": 252.0, "reverse_ul": 0.0,
         "asp_rate": 15.0, "disp_rate": 15.0, "blow_rate": 15.0,
         "asp_delay": 5.0, "disp_delay": 5.0, "retract_speed": 10.0,
-        "push_out": 20.0, "blow_out": False, "touch_tip": True,
+        "push_out": 20.0, "blow_out": False, "drip_delay": 5.0,
         "mix_reps": 12, "mix_vol": 300.0, "mix_rate": 30.0, "mix_delay": 1.5,
         "asp_z": P1000_Z, "disp_z": P1000_Z,
         "mix_asp_z": P1000_Z, "mix_disp_z": P1000_Z,
@@ -58,7 +63,7 @@ STAGE1_TESTS = [
         "vol": 252.0, "reverse_ul": 40.0,
         "asp_rate": 15.0, "disp_rate": 15.0, "blow_rate": 15.0,
         "asp_delay": 5.0, "disp_delay": 5.0, "retract_speed": 10.0,
-        "push_out": 0.0, "blow_out": False, "touch_tip": True,
+        "push_out": 0.0, "blow_out": False, "drip_delay": 5.0,
         "mix_reps": 12, "mix_vol": 300.0, "mix_rate": 30.0, "mix_delay": 1.5,
         "asp_z": P1000_Z, "disp_z": P1000_Z,
         "mix_asp_z": P1000_Z, "mix_disp_z": P1000_Z,
@@ -74,7 +79,7 @@ STAGE2_TESTS = [
         "vol": 16.0, "reverse_ul": 0.0,
         "asp_rate": 2.0, "disp_rate": 1.5, "blow_rate": 2.0,
         "asp_delay": 2.0, "disp_delay": 2.0, "retract_speed": 15.0,
-        "push_out": 2.0, "blow_out": False, "touch_tip": True,
+        "push_out": 2.0, "blow_out": False, "drip_delay": 3.0,
         "mix_reps": 5, "mix_vol": 15.0, "mix_rate": 3.0, "mix_delay": 0.5,
         "mix_asp_z": 2.0, "mix_disp_z": 2.0,
     },
@@ -83,7 +88,7 @@ STAGE2_TESTS = [
         "vol": 16.0, "reverse_ul": 0.0,
         "asp_rate": 2.0, "disp_rate": 1.5, "blow_rate": 2.0,
         "asp_delay": 2.0, "disp_delay": 2.0, "retract_speed": 15.0,
-        "push_out": 1.0, "blow_out": False, "touch_tip": True,
+        "push_out": 1.0, "blow_out": False, "drip_delay": 3.0,
         "mix_reps": 5, "mix_vol": 15.0, "mix_rate": 3.0, "mix_delay": 0.5,
         "mix_asp_z": 2.0, "mix_disp_z": 2.0,
     },
@@ -92,7 +97,7 @@ STAGE2_TESTS = [
         "vol": 16.0, "reverse_ul": 0.0,
         "asp_rate": 1.0, "disp_rate": 1.0, "blow_rate": 2.0,
         "asp_delay": 3.0, "disp_delay": 3.0, "retract_speed": 10.0,
-        "push_out": 2.0, "blow_out": False, "touch_tip": True,
+        "push_out": 2.0, "blow_out": False, "drip_delay": 3.0,
         "mix_reps": 5, "mix_vol": 15.0, "mix_rate": 2.0, "mix_delay": 1.0,
         "mix_asp_z": 2.0, "mix_disp_z": 2.0,
     },
@@ -101,7 +106,7 @@ STAGE2_TESTS = [
         "vol": 16.0, "reverse_ul": 0.0,
         "asp_rate": 2.0, "disp_rate": 1.5, "blow_rate": 2.0,
         "asp_delay": 4.0, "disp_delay": 4.0, "retract_speed": 5.0,
-        "push_out": 2.0, "blow_out": False, "touch_tip": True,
+        "push_out": 2.0, "blow_out": False, "drip_delay": 3.0,
         "mix_reps": 5, "mix_vol": 15.0, "mix_rate": 3.0, "mix_delay": 0.5,
         "mix_asp_z": 2.0, "mix_disp_z": 2.0,
     },
@@ -133,6 +138,13 @@ def run(protocol: protocol_api.ProtocolContext):
     # waste well for reverse pipetting
     waste = reagent_block["A5"]
 
+    # Lift the tip straight up inside the well (same x/y), above the liquid, and hold so
+    # glycerol clinging to the tip drips back into the same tube.
+    def lift_and_drip(pip: protocol_api.InstrumentContext, well, t: dict) -> None:
+        pip.move_to(well.bottom(z=well.depth - DRIP_BELOW_RIM), speed=t["retract_speed"])
+        if t["drip_delay"] > 0:
+            protocol.delay(seconds=t["drip_delay"])
+
     # Single test function for both stages, with parameterized pipette and test dict
     def run_single_test(pip: protocol_api.InstrumentContext, t: dict, dst_name: str) -> None:
         src = reagent_block[t["src"]]
@@ -147,7 +159,7 @@ def run(protocol: protocol_api.ProtocolContext):
         pip.aspirate(t["vol"] + t["reverse_ul"], src.bottom(z=t.get("asp_z", 2.0)), flow_rate=t["asp_rate"])
         if t["asp_delay"] > 0:
             protocol.delay(seconds=t["asp_delay"])
-        pip.move_to(src.top(2), speed=t["retract_speed"]) #slowly retract from source well to avoid splashing
+        lift_and_drip(pip, src, t)
 
         # dispense target volume
         push_arg = t["push_out"] if (not is_rev and t["push_out"] > 0) else None
@@ -159,12 +171,9 @@ def run(protocol: protocol_api.ProtocolContext):
             if t["blow_out"]:
                 pip.flow_rate.blow_out = t["blow_rate"]
                 pip.blow_out(dst.top(-2))
-            if t["touch_tip"]:
-                pip.touch_tip(dst, v_offset=-2, speed=20)
+            lift_and_drip(pip, dst, t)
         else:
-            pip.move_to(dst.top(2), speed=t["retract_speed"])
-            if t["touch_tip"]:
-                pip.touch_tip(dst, v_offset=-2, speed=20)
+            lift_and_drip(pip, dst, t)
             pip.dispense(t["reverse_ul"], waste.top(-2), flow_rate=t["disp_rate"])
             pip.flow_rate.blow_out = t["blow_rate"]
             pip.blow_out(waste.top(-2))
@@ -181,9 +190,7 @@ def run(protocol: protocol_api.ProtocolContext):
                 pip.dispense(t["mix_vol"], dst.bottom(z=t["mix_disp_z"]), flow_rate=t["mix_rate"])
                 if t["mix_delay"] > 0:
                     protocol.delay(seconds=t["mix_delay"])
-            pip.move_to(dst.top(2), speed=t["retract_speed"])
-            if t["touch_tip"]:
-                pip.touch_tip(dst, v_offset=-2, speed=20)
+            lift_and_drip(pip, dst, t)
 
         if pip.has_tip:
             pip.drop_tip()
