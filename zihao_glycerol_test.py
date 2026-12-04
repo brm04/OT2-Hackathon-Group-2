@@ -11,6 +11,11 @@ requirements = {
 }
 
 # Stage 1: P1000 tests (252 uL 100% glycerol dye mix -> 231 uL dyed aqueous buffer)
+# P1000 tip height above the tube bottom (mm). The wide P1000 tip wedges into the conical
+# bottom of a 1.5 mL tube at 2 mm and seals it; aspirating viscous glycerol then builds a
+# vacuum that holds the tube on the tip and lifts it out of the rack. 5 mm keeps a gap.
+P1000_Z = 5.0
+
 STAGE1_TESTS = [
     {
         "name": "S1_Fast_Fwd", "src": "A1", "dst": "B1",
@@ -19,7 +24,8 @@ STAGE1_TESTS = [
         "asp_delay": 1.0, "disp_delay": 1.0, "retract_speed": 40.0,
         "push_out": 0.0, "blow_out": True, "touch_tip": False,
         "mix_reps": 5, "mix_vol": 300.0, "mix_rate": 100.0, "mix_delay": 0.5,
-        "mix_asp_z": 2.0, "mix_disp_z": 2.0,
+        "asp_z": P1000_Z, "disp_z": P1000_Z,
+        "mix_asp_z": P1000_Z, "mix_disp_z": P1000_Z,
     },
     {
         "name": "S1_Slow_Fwd_Blow", "src": "A1", "dst": "B2",
@@ -28,7 +34,8 @@ STAGE1_TESTS = [
         "asp_delay": 3.0, "disp_delay": 3.0, "retract_speed": 15.0,
         "push_out": 15.0, "blow_out": True, "touch_tip": True,
         "mix_reps": 10, "mix_vol": 300.0, "mix_rate": 50.0, "mix_delay": 1.0,
-        "mix_asp_z": 2.0, "mix_disp_z": 2.0,
+        "asp_z": P1000_Z, "disp_z": P1000_Z,
+        "mix_asp_z": P1000_Z, "mix_disp_z": P1000_Z,
     },
     {
         "name": "S1_UltraSlow_Fwd", "src": "A2", "dst": "B3",
@@ -37,7 +44,8 @@ STAGE1_TESTS = [
         "asp_delay": 5.0, "disp_delay": 5.0, "retract_speed": 10.0,
         "push_out": 20.0, "blow_out": True, "touch_tip": True,
         "mix_reps": 12, "mix_vol": 300.0, "mix_rate": 30.0, "mix_delay": 1.5,
-        "mix_asp_z": 2.0, "mix_disp_z": 2.0,
+        "asp_z": P1000_Z, "disp_z": P1000_Z,
+        "mix_asp_z": P1000_Z, "mix_disp_z": P1000_Z,
     },
     {
         "name": "S1_Reverse_NoBlow", "src": "A2", "dst": "B4",
@@ -46,7 +54,8 @@ STAGE1_TESTS = [
         "asp_delay": 4.0, "disp_delay": 3.0, "retract_speed": 10.0,
         "push_out": 0.0, "blow_out": False, "touch_tip": True,
         "mix_reps": 10, "mix_vol": 300.0, "mix_rate": 40.0, "mix_delay": 1.0,
-        "mix_asp_z": 2.0, "mix_disp_z": 2.0,
+        "asp_z": P1000_Z, "disp_z": P1000_Z,
+        "mix_asp_z": P1000_Z, "mix_disp_z": P1000_Z,
     },
 ]
 
@@ -115,10 +124,10 @@ def run(protocol: protocol_api.ProtocolContext):
     p1000 = protocol.load_instrument("p1000_single_gen2", "right", tip_racks=[tiprack_1000])
 
     # Reagent block
-    reagent_block = protocol.load_labware("opentrons_24_aluminumblock_nest_1.5ml_screwcap", "8")
+    reagent_block = protocol.load_labware("opentrons_24_aluminumblock_nest_1.5ml_snapcap", "8")
 
     # Stage 0 rack: empty, pre-weighed 1.5 mL tubes
-    stage0_rack = protocol.load_labware("opentrons_24_tuberack_nest_1.5ml_screwcap", "5")
+    stage0_rack = protocol.load_labware("opentrons_24_tuberack_nest_1.5ml_snapcap", "5")
 
     # Visualize liquids
     Gly100 = protocol.define_liquid("100%_Glycerol")
@@ -146,14 +155,14 @@ def run(protocol: protocol_api.ProtocolContext):
         pip.pick_up_tip()
 
         # aspirate target volume
-        pip.aspirate(t["vol"] + t["reverse_ul"], src.bottom(z=2.0), flow_rate=t["asp_rate"])
+        pip.aspirate(t["vol"] + t["reverse_ul"], src.bottom(z=t.get("asp_z", 2.0)), flow_rate=t["asp_rate"])
         if t["asp_delay"] > 0:
             protocol.delay(seconds=t["asp_delay"])
         pip.move_to(src.top(2), speed=t["retract_speed"]) #slowly retract from source well to avoid splashing
 
         # dispense target volume
         push_arg = t["push_out"] if (not is_rev and t["push_out"] > 0) else None
-        pip.dispense(t["vol"], dst.bottom(z=2.0), flow_rate=t["disp_rate"], push_out=push_arg)
+        pip.dispense(t["vol"], dst.bottom(z=t.get("disp_z", 2.0)), flow_rate=t["disp_rate"], push_out=push_arg)
         if t["disp_delay"] > 0:
             protocol.delay(seconds=t["disp_delay"])
 
