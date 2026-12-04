@@ -115,10 +115,10 @@ def run(protocol: protocol_api.ProtocolContext):
     p1000 = protocol.load_instrument("p1000_single_gen2", "right", tip_racks=[tiprack_1000])
 
     # Reagent block
-    reagent_block = protocol.load_labware("opentrons_24_aluminumblock_nest_1.5ml_snapcap", "8")
+    reagent_block = protocol.load_labware("opentrons_24_aluminumblock_nest_1.5ml_screwcap", "8")
 
     # Stage 0 rack: empty, pre-weighed 1.5 mL tubes
-    stage0_rack = protocol.load_labware("opentrons_24_tuberack_nest_1.5ml_snapcap", "5")
+    stage0_rack = protocol.load_labware("opentrons_24_tuberack_nest_1.5ml_screwcap", "5")
 
     # Visualize liquids
     Gly100 = protocol.define_liquid("100%_Glycerol")
