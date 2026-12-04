@@ -3,12 +3,18 @@ from opentrons import protocol_api
 metadata = {
     "protocolName": "OT-2 Glycerol Pipetting & Mixing Test (Tn5 Step 5)",
     "author": "ZihaoYang Group2",
-    "description": "Stage 0 volume check (dispense into empty tared tubes + manual pause per method), then reagent-block parameter sweep for 100%_glycerol 252 uL prep/mix (P1000) and ~60%_glycerol mix 16 uL into 8 uL water, 2:1 (P20)",
+    "description": "Reagent-block parameter sweep, refined from Stage 0 volume-check results, for 100%_glycerol 252 uL prep/mix (P1000) and ~60%_glycerol mix 16 uL into 8 uL water, 2:1 (P20)",
 }
 requirements = {
     "robotType": "OT-2",
     "apiLevel": "2.26",
 }
+
+# Stage 0 results (gravimetric volume check, dispense into empty tubes):
+#   P1000: UltraSlow_Fwd closest to target, then Slow_Fwd_Blow and Reverse_NoBlow; Fast_Fwd far off.
+#   P20:   Std_Fwd no result; Slow_Push 17 / 16 uL (good); Slow_Blow 32 uL; Reverse 28 uL.
+# Fast methods are out for glycerol. Stage 1 and 2 now vary parameters around the best method
+# for each pipette (P1000: UltraSlow_Fwd; P20: Slow_Push), with the Stage 0 winner as baseline.
 
 # Stage 1: P1000 tests (252 uL 100% glycerol dye mix -> 231 uL dyed aqueous buffer)
 # P1000 tip height above the tube bottom (mm). The wide P1000 tip wedges into the conical
@@ -17,28 +23,8 @@ requirements = {
 P1000_Z = 5.0
 
 STAGE1_TESTS = [
-    {
-        "name": "S1_Fast_Fwd", "src": "A1", "dst": "B1",
-        "vol": 252.0, "reverse_ul": 0.0,
-        "asp_rate": 100.0, "disp_rate": 100.0, "blow_rate": 100.0,
-        "asp_delay": 1.0, "disp_delay": 1.0, "retract_speed": 40.0,
-        "push_out": 0.0, "blow_out": True, "touch_tip": False,
-        "mix_reps": 5, "mix_vol": 300.0, "mix_rate": 100.0, "mix_delay": 0.5,
-        "asp_z": P1000_Z, "disp_z": P1000_Z,
-        "mix_asp_z": P1000_Z, "mix_disp_z": P1000_Z,
-    },
-    {
-        "name": "S1_Slow_Fwd_Blow", "src": "A1", "dst": "B2",
-        "vol": 252.0, "reverse_ul": 0.0,
-        "asp_rate": 30.0, "disp_rate": 25.0, "blow_rate": 25.0,
-        "asp_delay": 3.0, "disp_delay": 3.0, "retract_speed": 15.0,
-        "push_out": 15.0, "blow_out": True, "touch_tip": True,
-        "mix_reps": 10, "mix_vol": 300.0, "mix_rate": 50.0, "mix_delay": 1.0,
-        "asp_z": P1000_Z, "disp_z": P1000_Z,
-        "mix_asp_z": P1000_Z, "mix_disp_z": P1000_Z,
-    },
-    {
-        "name": "S1_UltraSlow_Fwd", "src": "A2", "dst": "B3",
+    {   # Stage 0 winner, repeated as the baseline
+        "name": "S1_UltraSlow_Fwd", "src": "A1", "dst": "B1",
         "vol": 252.0, "reverse_ul": 0.0,
         "asp_rate": 15.0, "disp_rate": 15.0, "blow_rate": 15.0,
         "asp_delay": 5.0, "disp_delay": 5.0, "retract_speed": 10.0,
@@ -47,71 +33,79 @@ STAGE1_TESTS = [
         "asp_z": P1000_Z, "disp_z": P1000_Z,
         "mix_asp_z": P1000_Z, "mix_disp_z": P1000_Z,
     },
-    {
-        "name": "S1_Reverse_NoBlow", "src": "A2", "dst": "B4",
-        "vol": 252.0, "reverse_ul": 60.0,
-        "asp_rate": 25.0, "disp_rate": 25.0, "blow_rate": 25.0,
-        "asp_delay": 4.0, "disp_delay": 3.0, "retract_speed": 10.0,
+    {   # even slower, longer settle times: does more time improve on the winner?
+        "name": "S1_UltraSlow_LongDelay", "src": "A2", "dst": "B2",
+        "vol": 252.0, "reverse_ul": 0.0,
+        "asp_rate": 10.0, "disp_rate": 10.0, "blow_rate": 10.0,
+        "asp_delay": 8.0, "disp_delay": 8.0, "retract_speed": 5.0,
+        "push_out": 20.0, "blow_out": True, "touch_tip": True,
+        "mix_reps": 12, "mix_vol": 300.0, "mix_rate": 20.0, "mix_delay": 2.0,
+        "asp_z": P1000_Z, "disp_z": P1000_Z,
+        "mix_asp_z": P1000_Z, "mix_disp_z": P1000_Z,
+    },
+    {   # winner without blow-out: push-out alone, avoids blowing air/bubbles through glycerol
+        "name": "S1_UltraSlow_NoBlow", "src": "A4", "dst": "B3",
+        "vol": 252.0, "reverse_ul": 0.0,
+        "asp_rate": 15.0, "disp_rate": 15.0, "blow_rate": 15.0,
+        "asp_delay": 5.0, "disp_delay": 5.0, "retract_speed": 10.0,
+        "push_out": 20.0, "blow_out": False, "touch_tip": True,
+        "mix_reps": 12, "mix_vol": 300.0, "mix_rate": 30.0, "mix_delay": 1.5,
+        "asp_z": P1000_Z, "disp_z": P1000_Z,
+        "mix_asp_z": P1000_Z, "mix_disp_z": P1000_Z,
+    },
+    {   # reverse pipetting (Stage 0 runner-up) at the winner's ultra-slow rates
+        "name": "S1_UltraSlow_Reverse", "src": "A6", "dst": "B4",
+        "vol": 252.0, "reverse_ul": 40.0,
+        "asp_rate": 15.0, "disp_rate": 15.0, "blow_rate": 15.0,
+        "asp_delay": 5.0, "disp_delay": 5.0, "retract_speed": 10.0,
         "push_out": 0.0, "blow_out": False, "touch_tip": True,
-        "mix_reps": 10, "mix_vol": 300.0, "mix_rate": 40.0, "mix_delay": 1.0,
+        "mix_reps": 12, "mix_vol": 300.0, "mix_rate": 30.0, "mix_delay": 1.5,
         "asp_z": P1000_Z, "disp_z": P1000_Z,
         "mix_asp_z": P1000_Z, "mix_disp_z": P1000_Z,
     },
 ]
 
-# Stage 2: P20 tests (2:1 mix: 16 uL ~60% glycerol dye Master Mix from A3 -> pre-filled 8 uL water, 24 uL final; max asp 19 uL < P20 20 uL)
+# Stage 2: P20 tests (2:1 mix: 16 uL ~60% glycerol dye Master Mix from A3 -> pre-filled 8 uL water, 24 uL final)
+# Blow-out and reverse both over-delivered in Stage 0 (32 / 28 uL), so every test here is
+# forward pipetting with push-out and no blow-out (also avoids Triton foaming).
 STAGE2_TESTS = [
-    {
-        "name": "S2_Std_Fwd", "src": "A3", "dsts": ["C1", "C2", "C3"],
-        "vol": 16.0, "reverse_ul": 0.0,
-        "asp_rate": 7.56, "disp_rate": 7.56, "blow_rate": 7.56,
-        "asp_delay": 0.0, "disp_delay": 0.0, "retract_speed": 40.0,
-        "push_out": 0.0, "blow_out": True, "touch_tip": False,
-        "mix_reps": 3, "mix_vol": 15.0, "mix_rate": 7.56, "mix_delay": 0.0,
-        "mix_asp_z": 2.0, "mix_disp_z": 2.0,
-    },
-    {
-        "name": "S2_Slow_Push", "src": "A3", "dsts": ["C4", "C5", "C6"],
+    {   # Stage 0 winner (17 / 16 uL), repeated as the baseline
+        "name": "S2_Slow_Push", "src": "A3", "dsts": ["C1", "C2", "C3"],
         "vol": 16.0, "reverse_ul": 0.0,
         "asp_rate": 2.0, "disp_rate": 1.5, "blow_rate": 2.0,
         "asp_delay": 2.0, "disp_delay": 2.0, "retract_speed": 15.0,
-        "push_out": 2.0, "blow_out": False, "touch_tip": True,  # 关 blow_out 防 Triton 起泡
+        "push_out": 2.0, "blow_out": False, "touch_tip": True,
         "mix_reps": 5, "mix_vol": 15.0, "mix_rate": 3.0, "mix_delay": 0.5,
         "mix_asp_z": 2.0, "mix_disp_z": 2.0,
     },
-    {
-        "name": "S2_Slow_Blow", "src": "A3", "dsts": ["D1", "D2", "D3"],
+    {   # smaller push-out: the winner ran ~1 uL high on one replicate
+        "name": "S2_Slow_LowPush", "src": "A3", "dsts": ["C4", "C5", "C6"],
         "vol": 16.0, "reverse_ul": 0.0,
         "asp_rate": 2.0, "disp_rate": 1.5, "blow_rate": 2.0,
         "asp_delay": 2.0, "disp_delay": 2.0, "retract_speed": 15.0,
-        "push_out": 0.0, "blow_out": True, "touch_tip": True,
+        "push_out": 1.0, "blow_out": False, "touch_tip": True,
         "mix_reps": 5, "mix_vol": 15.0, "mix_rate": 3.0, "mix_delay": 0.5,
         "mix_asp_z": 2.0, "mix_disp_z": 2.0,
     },
-    {
-        "name": "S2_Reverse", "src": "A3", "dsts": ["D4", "D5", "D6"],
-        "vol": 16.0, "reverse_ul": 3.0,  # 反向移液：吸 19.0 uL，仅吐 16.0 uL，余量排入 A5
+    {   # slower rates and retract: tighter replicates?
+        "name": "S2_Slower_Push", "src": "A3", "dsts": ["D1", "D2", "D3"],
+        "vol": 16.0, "reverse_ul": 0.0,
+        "asp_rate": 1.0, "disp_rate": 1.0, "blow_rate": 2.0,
+        "asp_delay": 3.0, "disp_delay": 3.0, "retract_speed": 10.0,
+        "push_out": 2.0, "blow_out": False, "touch_tip": True,
+        "mix_reps": 5, "mix_vol": 15.0, "mix_rate": 2.0, "mix_delay": 1.0,
+        "mix_asp_z": 2.0, "mix_disp_z": 2.0,
+    },
+    {   # winner's rates with longer settle delays and a very slow retract
+        "name": "S2_Slow_Push_LongDelay", "src": "A3", "dsts": ["D4", "D5", "D6"],
+        "vol": 16.0, "reverse_ul": 0.0,
         "asp_rate": 2.0, "disp_rate": 1.5, "blow_rate": 2.0,
-        "asp_delay": 2.0, "disp_delay": 2.0, "retract_speed": 15.0,
-        "push_out": 0.0, "blow_out": False, "touch_tip": True,
+        "asp_delay": 4.0, "disp_delay": 4.0, "retract_speed": 5.0,
+        "push_out": 2.0, "blow_out": False, "touch_tip": True,
         "mix_reps": 5, "mix_vol": 15.0, "mix_rate": 3.0, "mix_delay": 0.5,
         "mix_asp_z": 2.0, "mix_disp_z": 2.0,
     },
 ]
-
-# Stage 0: volume-accuracy check. Each method above dispenses its target volume (no mixing)
-# into an EMPTY, pre-weighed tube in the stage-0 tube rack, then the robot pauses so the
-# tube can be weighed / checked before resuming.
-# P1000 methods draw from separate glycerol tubes (A4/A6) so Stage 1 sources aren't depleted.
-STAGE0_P1000_SRC = {
-    "S1_Fast_Fwd": "A4", "S1_Slow_Fwd_Blow": "A4",
-    "S1_UltraSlow_Fwd": "A6", "S1_Reverse_NoBlow": "A6",
-}
-STAGE0_P1000_DSTS = ["A1", "A2", "A3", "A4"]  # in stage0_rack, one per STAGE1_TESTS entry
-STAGE0_P20_DSTS = ["B1", "B2", "B3", "B4"]    # in stage0_rack, one per STAGE2_TESTS entry
-# approximate densities (g/mL) for the expected-mass hint in the pause message
-DENSITY_GLY100 = 1.26
-DENSITY_GLYMIX = 1.15
 
 
 def run(protocol: protocol_api.ProtocolContext):
@@ -125,9 +119,6 @@ def run(protocol: protocol_api.ProtocolContext):
 
     # Reagent block
     reagent_block = protocol.load_labware("opentrons_24_aluminumblock_nest_1.5ml_snapcap", "8")
-
-    # Stage 0 rack: empty, pre-weighed 1.5 mL tubes
-    stage0_rack = protocol.load_labware("opentrons_24_tuberack_nest_1.5ml_snapcap", "5")
 
     # Visualize liquids
     Gly100 = protocol.define_liquid("100%_Glycerol")
@@ -143,15 +134,13 @@ def run(protocol: protocol_api.ProtocolContext):
     waste = reagent_block["A5"]
 
     # Single test function for both stages, with parameterized pipette and test dict
-    def run_single_test(pip: protocol_api.InstrumentContext, t: dict, dst_name: str,
-                        dst_labware=None, src_name: str = None, mix: bool = True) -> None:
-        src_name = src_name or t["src"]
-        src = reagent_block[src_name]
-        dst = (dst_labware or reagent_block)[dst_name]
+    def run_single_test(pip: protocol_api.InstrumentContext, t: dict, dst_name: str) -> None:
+        src = reagent_block[t["src"]]
+        dst = reagent_block[dst_name]
         is_rev = t["reverse_ul"] > 0
-        do_mix = mix and t["mix_reps"] > 0
+        do_mix = t["mix_reps"] > 0
 
-        protocol.comment(f"[{t['name']}] {src_name} -> {dst_name} | vol={t['vol']}uL rev={t['reverse_ul']}uL")
+        protocol.comment(f"[{t['name']}] {t['src']} -> {dst_name} | vol={t['vol']}uL rev={t['reverse_ul']}uL")
         pip.pick_up_tip()
 
         # aspirate target volume
@@ -198,18 +187,6 @@ def run(protocol: protocol_api.ProtocolContext):
 
         if pip.has_tip:
             pip.drop_tip()
-
-    # Stage 0: dispense-only volume check with a manual pause after each method
-    stage0 = [(p1000, t, d, STAGE0_P1000_SRC[t["name"]], DENSITY_GLY100)
-              for t, d in zip(STAGE1_TESTS, STAGE0_P1000_DSTS)]
-    stage0 += [(p20, t, d, t["src"], DENSITY_GLYMIX)
-               for t, d in zip(STAGE2_TESTS, STAGE0_P20_DSTS)]
-    for pip, t, dst_name, src_name, rho in stage0:
-        run_single_test(pip, t, dst_name, dst_labware=stage0_rack, src_name=src_name, mix=False)
-        protocol.pause(
-            f"STAGE 0 [{t['name']}]: weigh tube {dst_name} (slot 5). "
-            f"Target {t['vol']} uL = ~{t['vol'] * rho:.1f} mg at {rho} g/mL. Record, then resume."
-        )
 
     #Run all tests in STAGE1_TESTS and STAGE2_TESTS
 
