@@ -90,6 +90,7 @@ def run(protocol: protocol_api.ProtocolContext):
 
 
     # Define reagent locations =======================================================================
+    # ADD LIQUID DEFINITIONS
     # Linkers
     linker1 = reagent_block["A5"]
     linker2 = reagent_block["A6"]
