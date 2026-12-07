@@ -97,7 +97,7 @@ def run(protocol: protocol_api.ProtocolContext):
     p1000 = protocol.load_instrument("p1000_single_gen2", "right", tip_racks=[tiprack_1000])
 
     # Reagent block
-    reagent_block = protocol.load_labware("opentrons_24_aluminumblock_nest_1.5ml_snapcap", 6)
+    reagent_block = protocol.load_labware("opentrons_24_aluminumblock_nest_1.5ml_screwcap", 6)
 
     # Heat + cold block
     heat_plus_cold_block = protocol.load_module("temperature module", 7)
@@ -105,7 +105,7 @@ def run(protocol: protocol_api.ProtocolContext):
 
     # Cold block
     cold_block = protocol.load_module("temperature module", 1)
-    antibody_block = cold_block.load_labware("opentrons_24_aluminumblock_nest_1.5ml_snapcap", "1.5mL Block")
+    antibody_block = cold_block.load_labware("opentrons_24_aluminumblock_nest_1.5ml_screwcap", "1.5mL Block")
 
     # Work block
     work_block = protocol.load_labware("opentrons_24_tuberack_eppendorf_1.5ml_safelock_snapcap", 3, "Filtered samples, enzymes and adapter mix (temporary)")
@@ -331,7 +331,10 @@ def run(protocol: protocol_api.ProtocolContext):
     
     # Incubate for 2 hours at 37°C
     heat_plus_cold_block.set_temperature(HOT_TEMP_C)  # Turn on temperature module
-    protocol.delay(minutes=120, msg="Linker conjugation: incubating for 2 hr at 37°C")
+    protocol.pause(
+        "INCUBATION: linker conjugation for 2 hr at 37°C on the slot 7 block. "
+        "Start your own timer now, and press RESUME when the 2 hr are up."
+    )
 
 
     # 2. Crosslink Linker 1 to antibody =========================================================
@@ -592,7 +595,10 @@ def run(protocol: protocol_api.ProtocolContext):
             p20.drop_tip()
 
     # Incubate for 1 hour at RT
-    protocol.delay(minutes=60, msg="Tn5 dimerisation at room temperature")
+    protocol.pause(
+        "INCUBATION: Tn5 dimerisation for 1 hr at room temperature. "
+        "Start your own timer now, and press RESUME when the hour is up."
+    )
 
 
     # End of run =========================================================
