@@ -43,11 +43,11 @@ def run(protocol: protocol_api.ProtocolContext):
         p1000.touch_tip(well_plate.wells()['A1':'C12'], speed = 10)
         for j in range(12):
             # serially dilute the stock solution into the next 11 wells
-            p1000.aspirate(100, well_plate.wells()[i*12+j], rate = 10)
-            p1000.dispense(100, well_plate.wells()[i*12+j+1], rate = 10)
-            p1000.mix(3, 100, well_plate.wells()[i*12+j+1])
-            p1000.blow_out(well_plate.wells()[i*12+j+1])
-            p1000.touch_tip(well_plate.wells()[i*12+j+1], speed = 10)
+            p1000.aspirate(100, well_plate.wells()[i+j*i], rate = 10)
+            p1000.dispense(100, well_plate.wells()[i+j*i+1], rate = 10)
+            p1000.mix(3, 100, well_plate.wells()[i+j*i+1])
+            p1000.blow_out(well_plate.wells()[i+j*i+1])
+            p1000.touch_tip(well_plate.wells()[i+j*i+1], speed = 10)
         p1000.aspirate(100, well_plate.wells()[i*12+12], rate = 10)
         p1000.dispense(100, reservoir.wells()[i+4])
         p1000.drop_tip() 
