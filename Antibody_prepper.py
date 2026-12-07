@@ -80,10 +80,10 @@ def run(protocol: protocol_api.ProtocolContext):
     for i, source_tube in enumerate(stock_coordinates):
    
         # transfer the calculated volumes of water to the working solution tubes
-        p20.aspirate(water_volumes[i], reagent_block['D1'])
-        p20.dispense(water_volumes[i], antibody_block[working_coordinates[i]])
+        p20.aspirate(water_volumes[i], reagent_block['D1'], rate=7)
+        p20.dispense(water_volumes[i], antibody_block[working_coordinates[i]], rate=1)
         p20.blow_out()
-        p20.touch_tip(speed=35)
+        p20.touch_tip(speed=20)
 
     p20.drop_tip()
 
@@ -91,11 +91,11 @@ def run(protocol: protocol_api.ProtocolContext):
     for i, source_tube in enumerate(stock_coordinates):
         # transfer the calculated volumes of stock solution to the working solution tubes
         p20.pick_up_tip()
-        p20.aspirate(Ab_volumes[i], antibody_block[stock_coordinates[i]])
-        p20.dispense(Ab_volumes[i], antibody_block[working_coordinates[i]])
+        p20.aspirate(Ab_volumes[i], antibody_block[stock_coordinates[i]], rate=7)
+        p20.dispense(Ab_volumes[i], antibody_block[working_coordinates[i]], rate=1)
 
         # mix the solution in the working solution tube
-        p20.mix(10, 5, antibody_block[working_coordinates[i]])
+        p20.mix(5, 3, antibody_block[working_coordinates[i]])
         p20.blow_out()
-        p20.touch_tip(speed=35)
+        p20.touch_tip(speed=20)
         p20.drop_tip()
