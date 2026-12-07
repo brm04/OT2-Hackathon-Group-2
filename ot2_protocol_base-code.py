@@ -80,6 +80,53 @@ TOPUP_MIX_REPS = 5
 TOPUP_MIX_VOL_UL = 200.0
 TOPUP_MIX_RATE = 1.0
 
+# Glycerol liquid-handling settings per pipette and glycerol %
+#   asp/disp = flow rate (µL/s), asp_delay/disp_delay = s,
+#   withdraw = tip withdrawal speed (mm/s), blowout = µL/s. Touch tip: No.
+GLYCEROL_SETTINGS = {
+    "p20": {
+        10: dict(asp=6.804, asp_delay=2,  withdraw=5, disp=6.804, disp_delay=2,  blowout=0.5),
+        90: dict(asp=5.292, asp_delay=7,  withdraw=2, disp=5.292, disp_delay=7,  blowout=0.5),
+        99: dict(asp=3.78,  asp_delay=10, withdraw=2, disp=3.78,  disp_delay=10, blowout=0.5),
+    },
+    "p1000": {
+        10: dict(asp=247.05, asp_delay=2,  withdraw=30, disp=247.05, disp_delay=2,  blowout=75),
+        50: dict(asp=247.05, asp_delay=3,  withdraw=30, disp=247.05, disp_delay=3,  blowout=75),
+        90: dict(asp=164.7,  asp_delay=10, withdraw=3,  disp=109.8,  disp_delay=10, blowout=15),
+        99: dict(asp=41.175, asp_delay=20, withdraw=1,  disp=19.215, disp_delay=20, blowout=5),
+    },
+}
+
+
+def glycerol_mix(protocol, pipette, s, reps, vol, well, z=2.0):
+    """Mix in place using one GLYCEROL_SETTINGS profile (tip stays in liquid)."""
+    for _ in range(reps):
+        pipette.aspirate(vol, well.bottom(z), flow_rate=s["asp"])
+        protocol.delay(seconds=s["asp_delay"])
+        pipette.dispense(vol, well.bottom(z), flow_rate=s["disp"])
+        protocol.delay(seconds=s["disp_delay"])
+
+
+def glycerol_transfer(protocol, pipette, s, vol, src, dest, src_z=2.0, dest_z=2.0, mix_after=None):
+    """Viscous transfer using one GLYCEROL_SETTINGS profile.
+    mix_after = (reps, vol, settings) to mix in dest before withdrawing. No touch tip."""
+    pipette.aspirate(vol, src.bottom(src_z), flow_rate=s["asp"])
+    protocol.delay(seconds=s["asp_delay"])
+    pipette.move_to(src.top(2), speed=s["withdraw"])
+    pipette.dispense(vol, dest.bottom(dest_z), flow_rate=s["disp"])
+    protocol.delay(seconds=s["disp_delay"])
+    withdraw = s["withdraw"]
+    if mix_after:
+        reps, mix_vol, mix_s = mix_after
+        glycerol_mix(protocol, pipette, mix_s, reps, mix_vol, dest, dest_z)
+        withdraw = mix_s["withdraw"]
+    pipette.move_to(dest.top(2), speed=withdraw)
+    old_blowout = pipette.flow_rate.blow_out
+    pipette.flow_rate.blow_out = (mix_after[2] if mix_after else s)["blowout"]
+    pipette.blow_out(dest.top(-2))
+    pipette.flow_rate.blow_out = old_blowout
+
+
 BOTTOM_MM = 2.0
 BOTTOM_SMALL_MM = 0.5
 P20_SLOW = 4.0
@@ -538,18 +585,11 @@ def run(protocol: protocol_api.ProtocolContext):
     p1000.touch_tip(mastermix, v_offset=-2, speed=20)
     p1000.drop_tip()
 
-    # 3) 100% Glycerol: 252 µL
+    # 3) 100% Glycerol: 252 µL (P1000, 99% glycerol settings);
+    #    then mix the partial master mix (~69% glycerol -> 90% settings)
     p1000.pick_up_tip()
-    p1000.aspirate(252.0, glycerol.bottom(2.0), flow_rate=30.0)
-    protocol.delay(seconds=3.0)
-    p1000.move_to(glycerol.top(2), speed=15.0)
-    p1000.dispense(252.0, mastermix.bottom(2.0), flow_rate=25.0, push_out=15.0)
-    protocol.delay(seconds=3.0)
-    p1000.flow_rate.blow_out = 25.0
-    p1000.blow_out(mastermix.top(-2))
-    p1000.mix(5, 220.0, mastermix.bottom(2.0), aspirate_flow_rate=50.0, dispense_flow_rate=50.0, aspirate_delay=1.0, dispense_delay=1.0)
-    p1000.move_to(mastermix.top(2), speed=15.0)
-    p1000.touch_tip(mastermix, v_offset=-2, speed=20)
+    glycerol_transfer(protocol, p1000, GLYCEROL_SETTINGS["p1000"][99], 252.0, glycerol, mastermix,
+                      mix_after=(5, 220.0, GLYCEROL_SETTINGS["p1000"][90]))
     p1000.drop_tip()
 
     # 4) Adapter mix: 71.2 µL -> 4 x 17.8 µL
@@ -571,27 +611,26 @@ def run(protocol: protocol_api.ProtocolContext):
         p20.touch_tip(mastermix, v_offset=-2, speed=20)
         p20.drop_tip()
 
-    # 6) mix 483 µL Master Mix uniformly (300 µL x 10)
+    # 6) mix 483 µL Master Mix uniformly (300 µL x 10); ~52% glycerol -> 50% settings
     p1000.pick_up_tip()
-    p1000.mix(10, 300.0, mastermix.bottom(2.0), aspirate_flow_rate=50.0, dispense_flow_rate=50.0, aspirate_delay=1.0, dispense_delay=1.0)
-    p1000.move_to(mastermix.top(2), speed=15.0)
-    p1000.touch_tip(mastermix, v_offset=-2, speed=20)
+    mm_s = GLYCEROL_SETTINGS["p1000"][50]
+    glycerol_mix(protocol, p1000, mm_s, 10, 300.0, mastermix)
+    p1000.move_to(mastermix.top(2), speed=mm_s["withdraw"])
+    old_bo = p1000.flow_rate.blow_out
+    p1000.flow_rate.blow_out = mm_s["blowout"]
+    p1000.blow_out(mastermix.top(-2))
+    p1000.flow_rate.blow_out = old_bo
     p1000.drop_tip()
 
     # 7) 24.15 µL (12.08 + 12.07 µL) to the 12 recovered sample tubes
     protocol.comment(f"Distributing 24.15 µL master mix to each enzyme complex (~{ENZYME_COMPLEX_UL} µL)")
+    # Master mix is ~52% glycerol -> P20 90% settings; the final mix in the
+    # sample tube (~36% glycerol after both additions) -> P20 10% settings
     for ab_tube in filtered_tubes:
         for idx, vol in enumerate((12.08, 12.07)):
             p20.pick_up_tip()
-            p20.aspirate(vol, mastermix.bottom(2.0), flow_rate=2.0)
-            protocol.delay(seconds=2.0)
-            p20.move_to(mastermix.top(2), speed=15.0)
-            p20.dispense(vol, ab_tube.bottom(2.0), flow_rate=1.5, push_out=2.0)
-            protocol.delay(seconds=2.0)
-            if idx == 1:
-                p20.mix(8, 15.0, ab_tube.bottom(2.0), aspirate_flow_rate=3.0, dispense_flow_rate=3.0, aspirate_delay=0.5, dispense_delay=0.5)
-            p20.move_to(ab_tube.top(2), speed=15.0)
-            p20.touch_tip(ab_tube, v_offset=-2, speed=20)
+            glycerol_transfer(protocol, p20, GLYCEROL_SETTINGS["p20"][90], vol, mastermix, ab_tube,
+                              mix_after=(8, 15.0, GLYCEROL_SETTINGS["p20"][10]) if idx == 1 else None)
             p20.drop_tip()
 
     # Incubate for 1 hour at RT
