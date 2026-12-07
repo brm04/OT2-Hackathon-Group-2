@@ -35,10 +35,10 @@ def run(protocol: protocol_api.ProtocolContext):
 
     # create empty lists for which volumes to pipette of each stock solution and diluent
     Ab_volumes = []
-    diluent_volumes = []
+    water_volumes = []
 
     # store tube coordinates 
-    tube_coordinates = [row['source_tube'] for row in csv_rows]
+    stock_coordinates = [row['source_tube'] for row in csv_rows]
 
     # set the working tube coordinates according to stock coordinates
     working_coordinates = {
@@ -47,7 +47,7 @@ def run(protocol: protocol_api.ProtocolContext):
     }
 
     # set the working mass to 3 ug in 7 ul working solutions
-    working_mass_mg = 0.003
+    working_mass_ug = 3
     working_volume_uL = 7.0
 
 
@@ -57,7 +57,7 @@ def run(protocol: protocol_api.ProtocolContext):
         stock_concentration = float(row['concentration_mg_per_mL'])
 
         # calculate the volume of Ab required to achieve working mass
-        Ab_vol_ul = working_mass_mg / stock_concentration * 1000
+        Ab_vol_ul = working_mass_ug / stock_concentration
         water_vol = working_volume_uL - Ab_vol_ul
 
         # append the calcul ated volumes to the respective lists

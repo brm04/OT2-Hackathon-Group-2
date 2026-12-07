@@ -318,9 +318,11 @@ def run(protocol: protocol_api.ProtocolContext):
     p20.drop_tip()
     
     # Incubate for 2 hours at 37°C
+    # measure how long it takes to run antibody prepper, substract that time from 2 hours
     rxn_mod.set_temperature(LINKER_INCUBATION_TEMP_C)  # Turn on temperature module
     incubate(LINKER_INCUBATION_MIN, f"Linker conjugation at {LINKER_INCUBATION_TEMP_C} °C")
 
+    # add antibody_prepper.py here
 
     # 2. Crosslink Linker 1 to antibody ========================================
     # Load in parameters selected in the Opentrons App
