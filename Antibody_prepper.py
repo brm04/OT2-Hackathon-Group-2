@@ -35,11 +35,11 @@ def run(protocol: protocol_api.ProtocolContext):
     p20 = protocol.load_instrument("p20_single_gen2", "left", tip_racks=[tiprack_20_1, tiprack_20_2])
 
     #Reagent block
-    reagent_block = protocol.load_labware("opentrons_24_aluminumblock_nest_1.5ml_snapcap","8")
+    reagent_block = protocol.load_labware("opentrons_24_aluminumblock_nest_1.5ml_screwcap","8")
 
     #Cold block
     cold_block = protocol.load_module("temperatureModuleV2", "1")
-    antibody_block = cold_block.load_labware("opentrons_24_aluminumblock_nest_1.5ml_snapcap", "1.5mL Block")
+    antibody_block = cold_block.load_labware("opentrons_24_aluminumblock_nest_1.5ml_screwcap", "1.5mL Block")
     # cold_block.set_temperature(4)
 
     # read the csv data into a list 
