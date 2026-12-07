@@ -24,7 +24,7 @@ TEST_MODE = True
 #   "0" antibody working solutions      "1" linker mix
 #   "2" linker -> antibody              "3" top-up + transfer + QC row G
 #   "4" Tn5-1 (0.88 uL) + QC row H      "5" dimerisation master mix
-RUN_STEPS = ["0", "1", "2", "3", "4", "5"]
+RUN_STEPS = ["0", "1", "2", "3", "4"]
 
 # Incubation length in test mode (minutes). 0 = skip. Set to the real time
 # (120 for step 1, 60 for steps 4 and 5) to measure evaporation.
