@@ -47,6 +47,7 @@
   table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
   th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
   th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+  th .unit { text-transform: none; }
   td.num, th.num { text-align: right; }
   tr.bad td { background: var(--err-bg); }
   tr.warn td { background: var(--warn-bg); }
@@ -100,7 +101,7 @@
       <thead>
         <tr>
           <th>#</th><th>Stock tube</th><th>Working tube</th>
-          <th class="num">Stock (mg/mL)</th><th class="num">Antibody (µL)</th><th class="num">Diluent (µL)</th>
+          <th class="num">Stock <span class="unit">(µg/µL)</span></th><th class="num">Antibody <span class="unit">(µL)</span></th><th class="num">Diluent <span class="unit">(µL)</span></th>
         </tr>
       </thead>
       <tbody id="tbody"></tbody>
@@ -777,7 +778,7 @@ def run(protocol: protocol_api.ProtocolContext):
       ["Antibodies per run", c.n],
       ["Antibody per sample", c.ug + " µg"],
       ["Working volume", c.ul + " µL"],
-      ["Working concentration", c.conc.toFixed(3) + " mg/mL"],
+      ["Working concentration", c.conc.toFixed(3) + " µg/µL"],
       ["Protocol template", templateName],
     ];
     $("params").innerHTML = items.map(([k, v]) =>
@@ -851,14 +852,14 @@ def run(protocol: protocol_api.ProtocolContext):
       r.working = VALID_TUBE_RE.test(r.tube) ? String.fromCharCode(r.tube.charCodeAt(0) + 2) + r.tube.slice(1) : "—";
 
       if (r.concRaw === "" || !isFinite(r.conc) || r.conc <= 0) {
-        errors.push(`Line ${r.line}: concentration "${r.concRaw}" must be a positive number (mg/mL).`);
+        errors.push(`Line ${r.line}: concentration "${r.concRaw}" must be a positive number (µg/µL).`);
         r.status = "bad"; r.abVol = r.dilVol = null;
         return;
       }
       r.abVol = c.conc * c.ul / r.conc;
       r.dilVol = c.ul - r.abVol;
       if (r.abVol > c.ul + 1e-9) {
-        errors.push(`Line ${r.line}: stock ${r.tube} (${r.conc} mg/mL) is more dilute than the working concentration (${c.conc.toFixed(3)} mg/mL).`);
+        errors.push(`Line ${r.line}: stock ${r.tube} (${r.conc} µg/µL) is more dilute than the working concentration (${c.conc.toFixed(3)} µg/µL).`);
         r.status = "bad";
       } else if (r.abVol < P20_MIN_UL && r.status !== "bad") {
         warnings.push(`Line ${r.line}: stock ${r.tube} needs only ${r.abVol.toFixed(2)} µL, below the P20 minimum (${P20_MIN_UL} µL). Accuracy is reduced, so consider pre-diluting this stock.`);
