@@ -73,10 +73,11 @@ def run(protocol: protocol_api.ProtocolContext):
 
     # blank and negative controls
     controls = [
-        reservoir['A1'], well_plate['D1'],
-        reservoir['A2'], well_plate['D2'],
-        reservoir['A3'], well_plate['D3'],
-        reservoir['A4'], well_plate['D4']]
+        (reservoir["A1"], well_plate["D1"]),
+        (reservoir["A2"], well_plate["D2"]),
+        (reservoir["A3"], well_plate["D3"]),
+        (reservoir["A4"], well_plate["D4"]),
+    ]
 
     for source, dest in controls:
         p1000.transfer(100, source, dest, new_tip='always')
