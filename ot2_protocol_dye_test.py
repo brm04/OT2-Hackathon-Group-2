@@ -12,8 +12,9 @@ metadata = {
 requirements = {"robotType": "OT-2", "apiLevel": "2.26"}
 
 # TEST SETTINGS =============================================================
-# TEST_MODE = True: incubation pauses become short delays, extra QC aliquots are
-# taken for plate-reader readout, and pause messages say what to preload.
+# TEST_MODE = True: temperature modules are never set, incubation pauses become
+# short delays, extra QC aliquots are taken for plate-reader readout, and pause
+# messages say what to preload.
 # TEST_MODE = False: behaves like the production protocol.
 TEST_MODE = True
 
@@ -186,6 +187,13 @@ def run(protocol: protocol_api.ProtocolContext):
         prev = str(int(step) - 1)
         return runs(step) and step != "0" and not runs(prev)
 
+    def set_temp(module, celsius):
+        """Set a temperature module, except in TEST_MODE (dyes don't need it, and it saves waiting)."""
+        if TEST_MODE:
+            protocol.comment(f"TEST: skipping temperature set ({celsius} °C)")
+        else:
+            module.set_temperature(celsius)
+
     def incubate(production_msg):
         if not TEST_MODE:
             protocol.pause(production_msg)
@@ -294,7 +302,7 @@ def run(protocol: protocol_api.ProtocolContext):
         for k, v in DYE.items():
             protocol.comment(f"  {k}: {v}")
 
-    cold_block.set_temperature(COLD_TEMP_C)
+    set_temp(cold_block, COLD_TEMP_C)
 
     # 0. Antibody working solutions ===========================================
     if runs("0"):
@@ -358,7 +366,7 @@ def run(protocol: protocol_api.ProtocolContext):
         p20.move_to(linker_mix.top(z=2), speed=50)
         p20.drop_tip()
 
-        heat_plus_cold_block.set_temperature(HOT_TEMP_C)
+        set_temp(heat_plus_cold_block, HOT_TEMP_C)
         incubate("INCUBATION: linker conjugation for 2 hr at 37°C on the slot 7 block. "
                  "Start your own timer now, and press RESUME when the 2 hr are up.")
 
@@ -373,7 +381,7 @@ def run(protocol: protocol_api.ProtocolContext):
 
     # 2. Linker -> antibody ===================================================
     if runs("2"):
-        heat_plus_cold_block.set_temperature(COLD_TEMP_C)
+        set_temp(heat_plus_cold_block, COLD_TEMP_C)
         if standalone("2"):
             protocol.pause(
                 "PRELOAD for step 2: 40 uL linker mix (fluorescein stock 10 : 1 rhodamine B stock, "
@@ -405,7 +413,7 @@ def run(protocol: protocol_api.ProtocolContext):
 
     # 3. Top-up and transfer to filter tubes ==================================
     if runs("3"):
-        heat_plus_cold_block.set_temperature(COLD_TEMP_C)
+        set_temp(heat_plus_cold_block, COLD_TEMP_C)
         if standalone("3"):
             protocol.pause(
                 "PRELOAD for step 3: 10 uL fluorescein stock in antibody block C1-C6, D1-D6; "
@@ -428,7 +436,7 @@ def run(protocol: protocol_api.ProtocolContext):
             p1000.dispense(TOPUP_TOTAL_UL, target.bottom(BOTTOM_MM + WORK_BLOCK_Z_OFFSET_MM))
             p1000.blow_out(target.bottom(BOTTOM_MM + WORK_BLOCK_Z_OFFSET_MM))
             p1000.drop_tip()
-        cold_block.set_temperature(COLD_TEMP_C)
+        set_temp(cold_block, COLD_TEMP_C)
 
         if TEST_MODE:
             protocol.pause(
@@ -460,7 +468,7 @@ def run(protocol: protocol_api.ProtocolContext):
 
     # 4. Tn5-1 (0.88 uL) ======================================================
     if runs("4"):
-        heat_plus_cold_block.set_temperature(ROOM_TEMP_C)
+        set_temp(heat_plus_cold_block, ROOM_TEMP_C)
         p20.flow_rate.aspirate = P20_SLOW
         p20.flow_rate.dispense = P20_SLOW
         preload = ""
@@ -502,8 +510,8 @@ def run(protocol: protocol_api.ProtocolContext):
         protocol.pause(preload + f"Put the Tn5-2 stand-in ({DYE['tn5_2']}, >=50 uL) in work block A2.")
         work_block.load_liquid([tn5_2], 50, liq("Tn5-2", DYE["tn5_2"], "#457B9D"))
 
-        cold_block.set_temperature(COLD_TEMP_C)
-        heat_plus_cold_block.set_temperature(ROOM_TEMP_C)
+        set_temp(cold_block, COLD_TEMP_C)
+        set_temp(heat_plus_cold_block, ROOM_TEMP_C)
         protocol.comment("STEP 5: building 20x dimerisation master mix (483.0 uL) in C1 (slot 6)")
 
         p20.pick_up_tip()
@@ -583,7 +591,7 @@ def run(protocol: protocol_api.ProtocolContext):
                 qc_aliquot(tube, dest, z_offset=WORK_BLOCK_Z_OFFSET_MM)
 
     protocol.home()
-    cold_block.set_temperature(COLD_TEMP_C)
+    set_temp(cold_block, COLD_TEMP_C)
     if TEST_MODE:
         protocol.comment(
             "TEST DONE. Add 98 uL of your fluorescein-curve buffer to each used QC well (rows B-H, 50x), "
