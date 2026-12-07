@@ -73,6 +73,10 @@ def run(protocol: protocol_api.ProtocolContext):
 
     # blank and negative controls
     p1000.transfer(100, reservoir["A1"], well_plate["D1"], newtip='always')
+    p1000.drop_tip()
     p1000.transfer(100, reservoir["A2"], well_plate["D2"], newtip='always')
+    p1000.drop_tip()
     p1000.transfer(100, reservoir["A3"], well_plate["D3"], newtip='always')
+    p1000.drop_tip()
     p1000.transfer(100, reservoir["A4"], well_plate["D4"], newtip='always')
+    p1000.drop_tip()
