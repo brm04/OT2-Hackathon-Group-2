@@ -14,13 +14,17 @@ metadata = {
 csv_raw = '''
 source_tube,concentration_mg_per_mL
 A1,1.0
-A2,2.1
-A3,0.6
-A4,3.0
-A5,0.9
-A6,0.8
-B1,1.2
-B2,0.43
+A2,1.1
+A3,1.2
+A4,1.3
+A5,1.4
+A6,1.5
+B1,1.6
+B2,1.7
+B3,1.8
+B4,1.9
+B5,2.0
+B6,2.1
 '''
 
 # read labware
