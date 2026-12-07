@@ -11,7 +11,6 @@ metadata = {
 
 requirements = {"robotType": "OT-2", "apiLevel": "2.26"}
 
-# USER INPUT REQUIRED =======================================================
 # One row per antibody, in sample order (Ab1, Ab2, ...). `source_tube` is the
 # stock tube position (rows A-B) in the slot 1 cold block; its working solution
 # is made two rows down in the same column (A1 -> C1, B6 -> D6). Each stock is
