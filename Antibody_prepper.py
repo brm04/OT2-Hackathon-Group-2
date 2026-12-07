@@ -66,8 +66,8 @@ def run(protocol: protocol_api.ProtocolContext):
         stock_concentration = float(row['concentration_mg_per_mL'])
 
         # calculate the volume of Ab required to achieve working mass
-        Ab_vol_ul = working_mass_ug / stock_concentration
-        water_vol = working_volume_uL - Ab_vol_ul
+        Ab_vol_uL = working_concentration_mg_per_mL * working_volume_uL / stock_concentration
+        water_vol = working_volume_uL - Ab_vol_uL
 
         # append the calculated volumes to the respective lists
         Ab_volumes.append(Ab_vol_uL)
