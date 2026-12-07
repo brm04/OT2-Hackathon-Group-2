@@ -15,14 +15,14 @@ def run(protocol: protocol_api.ProtocolContext):
     tiprack_20_1 = protocol.load_labware("opentrons_96_tiprack_20ul", "11")
     tiprack_20_2 = protocol.load_labware("opentrons_96_tiprack_20ul", "10")
     p20 = protocol.load_instrument("p20_single_gen2", "left", tip_racks=[tiprack_20_1, tiprack_20_2])
-    tiprack_1000 = protocol.load_labware("opentrons_96_tiprack_1000ul", "9")
+    tiprack_1000 = protocol.load_labware("opentrons_96_tiprack_1000ul", "1")
     p1000 = protocol.load_instrument("p1000_single_gen2", "right", tip_racks=[tiprack_1000])
 
     #reagents
-    reservoir = protocol.load_labware("nest_12_reservoir_22ml", "7")
+    reservoir = protocol.load_labware("nest_12_reservoir_22ml", "2")
 
     # 96-well-plate
-    well_plate = protocol.load_labware("nest_96_wellplate_200ul_flat", "5")
+    well_plate = protocol.load_labware("nest_96_wellplate_200ul_flat", "3")
 
     # prepare dilutions (12 dilutions of each stock solution)
     p1000.pick_up_tip()
@@ -43,11 +43,11 @@ def run(protocol: protocol_api.ProtocolContext):
         p1000.touch_tip(well_plate.wells()[0+12*i], speed = 10)
         for j in range(12):
             # serially dilute the stock solution into the next 11 wells
-            p1000.aspirate(100, well_plate.wells()[i*12+j], rate = 10)
-            p1000.dispense(100, well_plate.wells()[i*12+j+1], rate = 10)
-            p1000.mix(3, 100, well_plate.wells()[i*12+j+1])
-            p1000.blow_out(well_plate.wells()[i*12+j+1])
-            p1000.touch_tip(well_plate.wells()[i*12+j+1], speed = 10)
+            p1000.aspirate(100, well_plate.wells()[i+j*i], rate = 10)
+            p1000.dispense(100, well_plate.wells()[i+j*i+1], rate = 10)
+            p1000.mix(3, 100, well_plate.wells()[i+j*i+1])
+            p1000.blow_out(well_plate.wells()[i+j*i+1])
+            p1000.touch_tip(well_plate.wells()[i+j*i+1], speed = 10)
         p1000.aspirate(100, well_plate.wells()[i*12+12], rate = 10)
         p1000.dispense(100, reservoir.wells()[i+4])
         p1000.drop_tip() 
