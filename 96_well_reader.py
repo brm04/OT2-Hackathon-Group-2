@@ -13,19 +13,8 @@ requirements = {
 
 def run(protocol: protocol_api.ProtocolContext):
     # Tipracks and pipettes
-    tiprack_20_1 = protocol.load_labware("opentrons_96_tiprack_20ul", "11")
-    tiprack_20_2 = protocol.load_labware("opentrons_96_tiprack_20ul", "10")
-    p20 = protocol.load_instrument(
-        "p20_single_gen2",
-        "left",
-        tip_racks=[tiprack_20_1, tiprack_20_2],
-    )
     tiprack_1000 = protocol.load_labware("opentrons_96_tiprack_1000ul", "1")
-    p1000 = protocol.load_instrument(
-        "p1000_single_gen2",
-        "right",
-        tip_racks=[tiprack_1000],
-    )
+    p1000 = protocol.load_instrument("p1000_single_gen2", "right", tip_racks=[tiprack_1000])
 
     # Reagents and labware
     reservoir = protocol.load_labware("nest_12_reservoir_22ml", "2")
