@@ -21,6 +21,7 @@ Defne Karagul, Brian Matsuhashi, Yuwen Su, Zihao Yang
 | [ot2_protocol_dye_test.py](ot2_protocol_dye_test.py) | The same liquid handling, with dyes in place of reagents, for checking accuracy on a plate reader. |
 | [ot2_protocol_csv-importer.html](ot2_protocol_csv-importer.html) | A browser page that turns an antibody-stock CSV into a ready-to-run protocol `.py`. |
 | [ot2_protocol_html-updater.py](ot2_protocol_html-updater.py) | Copies the current protocol into the HTML page so the page uses the latest version. |
+| [antibody_stocks_example.csv](antibody_stocks_example.csv) | An example antibody-stock CSV with 12 stocks (A1–B6, 1.0–2.1 mg/mL), to upload to the HTML page or use as a template. It matches what the page's **Download example CSV** button gives you. |
 
 Both protocols target the OT-2 with API level 2.26.
 
