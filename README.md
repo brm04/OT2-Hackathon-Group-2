@@ -74,6 +74,8 @@ The HTML page runs the same checks as the protocol before it lets you download.
 
 ### Deck layout
 
+![OT-2 deck layout: slots 1, 3, 6, 7, 9, 10 and 11 in use, with pipette mounts and a colour key for each reagent and well](ot2_deck_setup_overview.png)
+
 | Slot | Labware | Contents |
 | --- | --- | --- |
 | 1 | Temperature module + 24-tube aluminium block | Antibody stocks (A1–B6) → working solutions (C1–D6) |
