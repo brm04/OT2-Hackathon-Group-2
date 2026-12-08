@@ -138,6 +138,32 @@
 <!-- Protocol template: regenerate with `python ot2_protocol_html-updater.py` after editing the protocol. -->
 <!-- BEGIN PROTOCOL TEMPLATE -->
 <script type="text/plain" id="protocol-template">
+"""High-throughput enzyme-antibody probe conjugation (Opentrons OT-2).
+
+Steps run by this protocol:
+    0. Antibody working solutions: dilute each stock to ANTIBODY_WORKING_UG in
+       ANTIBODY_WORKING_UL (C1V1 = C2V2), on the 4 °C cold block.
+    1. Linker conjugation: mix Linker 1 and Linker 2 at 10:1 (manual 2 h, 37 °C).
+    2. Crosslink linker to antibody: 1 µL linker per µg antibody (manual UV step).
+    3. MWCO clean-up: top up to 500 µL and transfer to filter tubes (manual spin),
+       then take QC 1 (plate row G).
+    4. Tn5-1 conjugation: add Tn5-1 and mix (manual incubation),
+       then take QC 2 (plate row H).
+    5. Tn5 dimerisation: build a 20x master mix and add it to each sample.
+
+Deck layout:
+    Slot 1  - Temperature module (cold): antibody stocks (A1-B6) and working
+              solutions (C1-D6), 24-well aluminium block
+    Slot 3  - Work block: Tn5-1 (A1), Tn5-2 (A2), adapter mix (A3),
+              filtered samples (C1-D6)
+    Slot 6  - Reagent block: water/diluent (A1), storage buffer (B1-B6),
+              linker 1 (A5), linker 2 (A6), master mix (C1),
+              annealing buffer (C5), glycerol (C6)
+    Slot 7  - Temperature module (heat/cold): 96-well PCR plate - linker mix (A1),
+              QC 1 (row G), QC 2 (row H)
+    Slot 9  - 1000 µL tips (P1000, right mount)
+    Slot 10, 11 - 20 µL tips (P20, left mount)
+"""
 from opentrons import protocol_api
 from opentrons import types
 import csv
@@ -151,45 +177,75 @@ metadata = {
 
 requirements = {"robotType": "OT-2", "apiLevel": "2.26"}
 
-# USER INPUT REQUIRED =======================================================
+# ===========================================================================
+# User input: antibody stocks
+# ===========================================================================
 # One row per antibody, in sample order (Ab1, Ab2, ...). `source_tube` is the
 # stock tube position (rows A-B) in the slot 1 cold block; its working solution
 # is made two rows down in the same column (A1 -> C1, B6 -> D6). Each stock is
 # diluted to ANTIBODY_WORKING_UG / ANTIBODY_WORKING_UL (mg/mL == µg/µL) in a
 # final volume of ANTIBODY_WORKING_UL. Row count must equal NUM_ANTIBODIES.
+# (ot2_protocol_csv-importer.html replaces this block with an uploaded CSV.)
 ANTIBODY_STOCKS_CSV = """
 source_tube,concentration_mg_per_mL
 A1,1.0
-A2,1.1
-A3,1.2
-A4,1.3
-A5,1.4
-A6,1.5
-B1,1.6
-B2,1.7
-B3,1.8
-B4,1.9
-B5,2.0
-B6,2.1
+A2,0.5
+A3,2.0
+A4,1.0
+A5,0.75
+A6,1.25
+B1,0.5
+B2,1.5
+B3,2.5
+B4,1.0
+B5,0.6
+B6,2.8
 """
 
+# ===========================================================================
 # Fixed constants
-# Temperature definitions
+# ===========================================================================
+# Temperatures (°C)
 HOT_TEMP_C = 37
 ROOM_TEMP_C = 22
 COLD_TEMP_C = 4
 
-# Linker ratio: 1 µL Linker 2 per 10 µL Linker 1
+# Antibody working solutions: ANTIBODY_WORKING_UG of antibody in ANTIBODY_WORKING_UL
+ANTIBODY_WORKING_UG = 3
+ANTIBODY_WORKING_UL = 7
+ANTIBODY_WORKING_MG_PER_ML = ANTIBODY_WORKING_UG / ANTIBODY_WORKING_UL  # µg/µL == mg/mL
+NUM_ANTIBODIES = 12
+
+# Step 1-2: linker mix. Ratio is 1 µL Linker 2 per 10 µL Linker 1.
 LINKER1_RATIO = 10
 LINKER2_RATIO = 1
-
 # Linker volume per µg of antibody
 LINKER_UL_PER_UG_ANTIBODY = 1.0
 # Extra linker mix made so the last tubes aren't short (dead volume)
 LINKER_OVERAGE = 1.1
 
-# Per-sample dimerisation recipe (enzyme complex 11.88 µL already in tube)
-DIMER_RECIPE_UL = {  # order = order added to master mix (enzyme last)
+# Step 3: top-up, MWCO transfer and QC
+SAMPLE_VOL_UL = 10.0                          # antibody + linker in each tube
+TOPUP_TOTAL_UL = 500.0                        # volume loaded onto each filter
+TOPUP_ADD_UL = TOPUP_TOTAL_UL - SAMPLE_VOL_UL  # storage buffer added per tube
+QC_ALIQUOT_UL = 2.0                           # QC sample taken after steps 3 and 4
+
+TOPUP_ASP_UL_S = 200.0    # P1000 aspirate flow rate (µL/s)
+TOPUP_DISP_UL_S = 200.0   # P1000 dispense flow rate (µL/s)
+BLOWOUT_UL_S = 75.0       # P1000 blow-out flow rate (µL/s)
+TOPUP_DELAY_SEC = 2.0     # pause after each aspirate (s)
+TOPUP_MIX_REPS = 5
+TOPUP_MIX_VOL_UL = 200.0
+TOPUP_MIX_RATE = 1.0
+
+# Step 4: Tn5-1 conjugation
+TN5_VOL_UL = 0.88
+INCUBATION_MINUTES = 60
+
+# Step 5: per-sample dimerisation recipe, in the order added to the master
+# mix (enzyme last). The enzyme complex (ENZYME_COMPLEX_UL) is already in the
+# sample tube. Step 5 builds 20x this recipe (483 µL; 24.15 µL per sample).
+DIMER_RECIPE_UL = {
     "water": 0.26,
     "annealing_buffer": 5.5,
     "glycerol": 12.6,
@@ -198,27 +254,18 @@ DIMER_RECIPE_UL = {  # order = order added to master mix (enzyme last)
 }
 ENZYME_COMPLEX_UL = 11.88
 
-# Antibody working solutions: ANTIBODY_WORKING_UG of antibody in ANTIBODY_WORKING_UL
-ANTIBODY_WORKING_UG = 3
-ANTIBODY_WORKING_UL = 7
-ANTIBODY_WORKING_MG_PER_ML = ANTIBODY_WORKING_UG / ANTIBODY_WORKING_UL  # µg/µL == mg/mL
-NUM_ANTIBODIES = 12
+# Tip heights above the well bottom (mm)
+BOTTOM_MM = 2.0
+BOTTOM_SMALL_MM = 0.5
+# Extra height (mm) added to every work_block (slot 3) tip position: the tubes
+# there sit higher than the rack definition, so the tip was hitting the bottom.
+# Increase if the tip still touches; decrease if it fails to reach low volumes.
+WORK_BLOCK_Z_OFFSET_MM = 2.0
 
-# Step 3-4 constants (from step3_4_production_no_comments.py)
-SAMPLE_VOL_UL = 10.0
-TOPUP_TOTAL_UL = 500.0
-TOPUP_ADD_UL = TOPUP_TOTAL_UL - SAMPLE_VOL_UL
-QC_ALIQUOT_UL = 2.0
-TN5_VOL_UL = 0.88
-INCUBATION_MINUTES = 60
-
-TOPUP_ASP_UL_S = 200.0
-TOPUP_DISP_UL_S = 200.0
-BLOWOUT_UL_S = 75.0
-TOPUP_DELAY_SEC = 2.0
-TOPUP_MIX_REPS = 5
-TOPUP_MIX_VOL_UL = 200.0
-TOPUP_MIX_RATE = 1.0
+# P20 settings for small-volume work in steps 3-4
+P20_SLOW = 4.0      # aspirate/dispense flow rate (µL/s)
+MIX_REPS = 5
+MIX_VOL_UL = 8.0
 
 # Glycerol liquid-handling settings per pipette and glycerol %
 #   asp/disp = flow rate (µL/s), asp_delay/disp_delay = s,
@@ -238,8 +285,14 @@ GLYCEROL_SETTINGS = {
 }
 
 
+# ===========================================================================
+# Helper functions
+# ===========================================================================
 def glycerol_mix(protocol, pipette, s, reps, vol, well, z=2.0):
-    """Mix in place using one GLYCEROL_SETTINGS profile (tip stays in liquid)."""
+    """Mix in place using one GLYCEROL_SETTINGS profile (tip stays in liquid).
+
+    s: one GLYCEROL_SETTINGS entry; z: tip height above the well bottom (mm).
+    """
     for _ in range(reps):
         pipette.aspirate(vol, well.bottom(z), flow_rate=s["asp"])
         protocol.delay(seconds=s["asp_delay"])
@@ -248,8 +301,12 @@ def glycerol_mix(protocol, pipette, s, reps, vol, well, z=2.0):
 
 
 def glycerol_transfer(protocol, pipette, s, vol, src, dest, src_z=2.0, dest_z=2.0, mix_after=None):
-    """Viscous transfer using one GLYCEROL_SETTINGS profile.
-    mix_after = (reps, vol, settings) to mix in dest before withdrawing. No touch tip."""
+    """Viscous transfer using one GLYCEROL_SETTINGS profile. No touch tip.
+
+    s: settings for the liquid being moved.
+    mix_after: optional (reps, vol, settings) to mix in dest before withdrawing;
+    its settings are then used for the final withdrawal and blow-out.
+    """
     pipette.aspirate(vol, src.bottom(src_z), flow_rate=s["asp"])
     protocol.delay(seconds=s["asp_delay"])
     pipette.move_to(src.top(2), speed=s["withdraw"])
@@ -261,21 +318,18 @@ def glycerol_transfer(protocol, pipette, s, vol, src, dest, src_z=2.0, dest_z=2.
         glycerol_mix(protocol, pipette, mix_s, reps, mix_vol, dest, dest_z)
         withdraw = mix_s["withdraw"]
     pipette.move_to(dest.top(2), speed=withdraw)
+    # blow out at the profile's rate, then restore the pipette default
     old_blowout = pipette.flow_rate.blow_out
     pipette.flow_rate.blow_out = (mix_after[2] if mix_after else s)["blowout"]
     pipette.blow_out(dest.top(-2))
     pipette.flow_rate.blow_out = old_blowout
 
 
-BOTTOM_MM = 2.0
-BOTTOM_SMALL_MM = 0.5
-P20_SLOW = 4.0
-MIX_REPS = 5
-MIX_VOL_UL = 8.0
-
-
+# ===========================================================================
+# Protocol
+# ===========================================================================
 def run(protocol: protocol_api.ProtocolContext):
-    # Labware definitions ======================================================================
+    # Labware and pipettes ====================================================
     # Tips and pipettes
     tiprack_20_1 = protocol.load_labware("opentrons_96_tiprack_20ul", 10)
     tiprack_20_2 = protocol.load_labware("opentrons_96_tiprack_20ul", 11)
@@ -283,45 +337,29 @@ def run(protocol: protocol_api.ProtocolContext):
     tiprack_1000 = protocol.load_labware("opentrons_96_tiprack_1000ul", 9)
     p1000 = protocol.load_instrument("p1000_single_gen2", "right", tip_racks=[tiprack_1000])
 
-    # Reagent block
+    # Reagent block (slot 6)
     reagent_block = protocol.load_labware("opentrons_24_aluminumblock_nest_1.5ml_screwcap", 6)
 
-    # Heat + cold block
-    heat_plus_cold_block = protocol.load_module("temperature module", 7)
+    # Heat + cold block (slot 7): linker mix and QC samples
+    heat_plus_cold_block: protocol_api.TemperatureModuleContext = protocol.load_module("temperature module", 7)
     pcr_block = heat_plus_cold_block.load_labware("opentrons_96_aluminumblock_biorad_wellplate_200ul", "linker mix + SDS-PAGE samples")
 
-    # Cold block
-    cold_block = protocol.load_module("temperature module", 1)
+    # Cold block (slot 1): antibody stocks and working solutions
+    cold_block: protocol_api.TemperatureModuleContext = protocol.load_module("temperature module", 1)
     antibody_block = cold_block.load_labware("opentrons_24_aluminumblock_nest_1.5ml_screwcap", "1.5mL Block")
 
-    # Work block
+    # Work block (slot 3): filtered samples, Tn5 enzymes and adapter mix
     work_block = protocol.load_labware("opentrons_24_tuberack_eppendorf_1.5ml_safelock_snapcap", 3, "Filtered samples, enzymes and adapter mix (temporary)")
 
-
-    # Define reagent locations =======================================================================
+    # Reagent locations =======================================================
     # Linkers
     linker1 = reagent_block["A5"]
     linker2 = reagent_block["A6"]
     linker_mix = pcr_block["A1"]
 
-    # Antibody working solutions
-    ab1 = antibody_block["C1"]
-    ab2 = antibody_block["C2"]
-    ab3 = antibody_block["C3"]
-    ab4 = antibody_block["C4"]
-    ab5 = antibody_block["C5"]
-    ab6 = antibody_block["C6"]
-    ab7 = antibody_block["D1"]
-    ab8 = antibody_block["D2"]
-    ab9 = antibody_block["D3"]
-    ab10 = antibody_block["D4"]
-    ab11 = antibody_block["D5"]
-    ab12 = antibody_block["D6"]
-    sample_tubes = [ab1, ab2, ab3, ab4, ab5, ab6, ab7, ab8, ab9, ab10, ab11, ab12]
-
-    # Large volume reagents
+    # Large volume reagents. Diluent and water are the same tube (A1).
     diluent = reagent_block["A1"]
-    storage_buffer = reagent_block.rows_by_name()["B"][0:6]
+    storage_buffer = reagent_block.rows_by_name()["B"][0:6]  # one tube per 2 samples
 
     # Tn5 1 enzyme
     tn5_1 = work_block["A1"]
@@ -340,70 +378,62 @@ def run(protocol: protocol_api.ProtocolContext):
     qc1 = pcr_block.rows_by_name()["G"][0:12]
     qc2 = pcr_block.rows_by_name()["H"][0:12]
 
-    # Filtered sample tubes on the work block
+    # Filtered sample tubes on the work block (C1-C6, D1-D6)
     filtered_tubes = [
         work_block["{}{}".format(row, col + 1)]
         for row in ("C", "D") for col in range(6)
     ]
 
+    # Antibody volumes from user input ========================================
+    ab_data = ANTIBODY_STOCKS_CSV.splitlines()[1:]  # discard the blank first line
+    ab_rows = list(csv.DictReader(ab_data))
 
-    # Calculate antibody volumes from user input ===============================================
-    # read the csv data into a list 
-    ab_data = ANTIBODY_STOCKS_CSV.splitlines()[1:] # Discard the blank first line.
-    ab_reader = csv.DictReader(ab_data) 
-    ab_rows = list(ab_reader)
-
-    # create empty lists for which volumes to pipette of each stock solution and diluent
-    Ab_volumes = []
-    diluent_volumes = []
-
-    # store tube coordinates
-    # stock solutions sit in antibody_block A1-B6; each working solution goes two rows
-    # down in the same column (A1 -> C1, ..., B6 -> D6)
     if len(ab_rows) != NUM_ANTIBODIES:
         raise ValueError(
             f"ANTIBODY_STOCKS_CSV has {len(ab_rows)} rows but NUM_ANTIBODIES = {NUM_ANTIBODIES}"
         )
-    tube_coordinates = [row['source_tube'] for row in ab_rows]
+
+    # Stock solutions sit in antibody_block A1-B6; each working solution goes
+    # two rows down in the same column (A1 -> C1, ..., B6 -> D6).
+    tube_coordinates = [row["source_tube"] for row in ab_rows]
     stock_tubes = [antibody_block[coord] for coord in tube_coordinates]
     working_tubes = [antibody_block[chr(ord(coord[0]) + 2) + coord[1:]] for coord in tube_coordinates]
-    
-    # downstream steps act on the working solutions, so keep them in sync with the CSV
+
+    # Downstream steps act on the working solutions, in CSV order
     sample_tubes = working_tubes
 
-    # working solutions: ANTIBODY_WORKING_UG in ANTIBODY_WORKING_UL (set at top of file)
     working_concentration = ANTIBODY_WORKING_MG_PER_ML
     working_volume_uL = ANTIBODY_WORKING_UL
 
-    # associate each tube coordinate with its concentration
+    # Volumes of stock and diluent per working solution (C1V1 = C2V2)
+    ab_volumes = []
+    diluent_volumes = []
     for row in ab_rows:
-        source_tube = row['source_tube']
-        stock_concentration = float(row['concentration_mg_per_mL'])
+        source_tube = row["source_tube"]
+        stock_concentration = float(row["concentration_mg_per_mL"])
 
-        # calculate the volumes of antibody and diluent needed to achieve the final concentration (c1v1 = c2v2)
-        Ab_vol = working_concentration * working_volume_uL / stock_concentration
-        diluent_vol = working_volume_uL - Ab_vol
+        ab_vol = working_concentration * working_volume_uL / stock_concentration
+        diluent_vol = working_volume_uL - ab_vol
 
-        # ensure that the stock solution is more concentrated than the target concentration
-        if Ab_vol > working_volume_uL:
+        # the stock must be more concentrated than the target concentration
+        if ab_vol > working_volume_uL:
             raise ValueError(
                 f"Stock {source_tube} ({stock_concentration} mg/mL) is more dilute "
-                f"than the target concentration ({working_concentration} mg/mL) "
+                f"than the target concentration ({working_concentration} mg/mL). "
                 f"Lower the target concentration."
             )
         # warn if the stock volume is too small for the P20 to pipette accurately
-        if Ab_vol < p20.min_volume:
+        if ab_vol < p20.min_volume:
             protocol.comment(
                 f"WARNING: stock {source_tube} ({stock_concentration} mg/mL) needs only "
-                f"{Ab_vol:.2f} µL, below the P20 minimum ({p20.min_volume} µL); accuracy "
+                f"{ab_vol:.2f} µL, below the P20 minimum ({p20.min_volume} µL); accuracy "
                 "is reduced — consider pre-diluting this stock."
             )
 
-        # append the calculated volumes to the respective lists
-        Ab_volumes.append(Ab_vol)
+        ab_volumes.append(ab_vol)
         diluent_volumes.append(diluent_vol)
 
-    # Visualize liquids ======================================================================
+    # Starting liquids (for the Opentrons App deck view) ======================
     stock_liq = protocol.define_liquid("Antibody Stock", "", "#B388EB")
     # water and diluent are the same liquid in well A1: one shared volume
     diluent_liq = protocol.define_liquid("Water / Diluent", "shared volume in A1", "#A8DADC")
@@ -430,56 +460,43 @@ def run(protocol: protocol_api.ProtocolContext):
     pcr_block.load_empty(qc1 + qc2)
     reagent_block.load_empty([mastermix])
 
+    # 0. Antibody working solutions ===========================================
     # chill the antibody block before preparing working solutions
     cold_block.set_temperature(COLD_TEMP_C)
 
-    # prepare equimolar antibody solutions
+    # Diluent first, all with one tip (the tip never touches antibody)
     p20.pick_up_tip()
-
-    for i, source_tube in enumerate(tube_coordinates):
-   
-        # transfer the calculated volumes of diluent to the working solution tubes
+    for i in range(len(tube_coordinates)):
         if diluent_volumes[i] <= 0:  # stock already at working concentration
             continue
         p20.aspirate(diluent_volumes[i], diluent)
         p20.dispense(diluent_volumes[i], working_tubes[i])
         p20.blow_out()
         p20.touch_tip(speed=35)
-
     p20.drop_tip()
 
-    for i, source_tube in enumerate(tube_coordinates):
-        # transfer the calculated volumes of stock solution to the working solution tubes
+    # Then the antibody stock, with a fresh tip per antibody
+    for i in range(len(tube_coordinates)):
         p20.pick_up_tip()
-        p20.aspirate(Ab_volumes[i], stock_tubes[i])
-        p20.dispense(Ab_volumes[i], working_tubes[i])
-
-        # mix the solution in the working solution tube
+        p20.aspirate(ab_volumes[i], stock_tubes[i])
+        p20.dispense(ab_volumes[i], working_tubes[i])
         p20.blow_out()
         p20.touch_tip(speed=35)
         # mix volume must stay below the 7 µL in the tube or the tip pulls air
         p20.mix(10, min(5, working_volume_uL * 0.7), working_tubes[i])
         p20.drop_tip()
 
-
-    # 1. Linker conjugation ============================================================================
-    # Calculate volumes required
+    # 1. Linker conjugation ===================================================
+    # Linker mix for all samples, split 10:1 between Linker 1 and Linker 2
     linker_per_sample = [ANTIBODY_WORKING_UG * LINKER_UL_PER_UG_ANTIBODY] * NUM_ANTIBODIES
     linker_total = sum(linker_per_sample) * LINKER_OVERAGE  # extra so the last tubes aren't short
     linker1_vol = round(linker_total * LINKER1_RATIO / (LINKER1_RATIO + LINKER2_RATIO), 2)
     linker2_vol = round(linker_total * LINKER2_RATIO / (LINKER1_RATIO + LINKER2_RATIO), 2)
 
-    # Show current step
-    cold_block.set_temperature(COLD_TEMP_C)  # Set temperature module
+    cold_block.set_temperature(COLD_TEMP_C)
     protocol.comment(
         f"STEP 1: Linker mix ({linker1_vol} µL Linker 1 + {linker2_vol} µL Linker 2) in PCR plate {linker_mix.well_name}, slot 7"
     )
-
-    # Add Linker 2 and Linker 1 at 1:10 ratio
-    # configure flow rates
-    # p20.flow_rate.aspirate = 0.25
-    # p20.flow_rate.dispense = 0.5
-    # p20.flow_rate.blow_out = 5
 
     # Linker 1 volume can exceed the P20's 20 µL, so move it in equal chunks with one tip
     n_chunks_l1 = -(-linker1_vol // p20.max_volume)  # ceiling division
@@ -487,53 +504,46 @@ def run(protocol: protocol_api.ProtocolContext):
 
     p20.pick_up_tip()
     for _ in range(int(n_chunks_l1)):
-        p20.aspirate(chunk_l1, linker1)  # aspirate from linker 1 tube
+        p20.aspirate(chunk_l1, linker1)
+        # dispense against the well wall, just off-centre
         dispense_loc = linker_mix.bottom(z=1.0).move(types.Point(x=1.0, y=0, z=0))
-        p20.dispense(chunk_l1, dispense_loc)  # dispense into linker mix tube
+        p20.dispense(chunk_l1, dispense_loc)
 
-        # blow out and smearing to ensure complete transfer
+        # blow out and drag the tip along the wall to ensure complete transfer
         p20.blow_out()
         p20.move_to(linker_mix.bottom(z=2.5).move(types.Point(x=1.3, y=0, z=0)), speed=10)
         p20.move_to(linker_mix.top(z=2), speed=50)
-
     p20.drop_tip()
 
-    # adding linker 2 (must stay <= 20 µL for a single P20 transfer)
+    # Linker 2 (must stay <= 20 µL for a single P20 transfer)
     if linker2_vol > p20.max_volume:
         raise ValueError(f"Linker 2 volume {linker2_vol} µL exceeds the P20 max ({p20.max_volume} µL)")
 
     p20.pick_up_tip()
-    p20.aspirate(linker2_vol, linker2)  # aspirate from linker 2 tube
-    p20.dispense(linker2_vol, linker_mix)  # dispense into linker mix tube
+    p20.aspirate(linker2_vol, linker2)
+    p20.dispense(linker2_vol, linker_mix)
 
     # gently mix the solution by pipetting up and down
     p20.mix(5, 5, rate=1, location=linker_mix)
 
-    # blow out and smearing to ensure complete transfer
-    p20.blow_out()  
+    # blow out and drag the tip along the wall to ensure complete transfer
+    p20.blow_out()
     p20.move_to(linker_mix.bottom(z=2.5).move(types.Point(x=1.3, y=0, z=0)), speed=10)
     p20.move_to(linker_mix.top(z=2), speed=50)
-
     p20.drop_tip()
-    
-    # Incubate for 2 hours at 37°C
-    heat_plus_cold_block.set_temperature(HOT_TEMP_C)  # Turn on temperature module
+
+    # MANUAL: incubate for 2 hours at 37 °C
+    heat_plus_cold_block.set_temperature(HOT_TEMP_C)
     protocol.pause(
         "INCUBATION: linker conjugation for 2 hr at 37°C on the slot 7 block. "
         "Start your own timer now, and press RESUME when the 2 hr are up."
     )
 
-
-    # 2. Crosslink Linker 1 to antibody =========================================================
-    # Calculate volumes required
-    linker_per_sample = [ANTIBODY_WORKING_UG * LINKER_UL_PER_UG_ANTIBODY] * NUM_ANTIBODIES
-
-    heat_plus_cold_block.set_temperature(COLD_TEMP_C)  # Set temperature module
-
-    # Show current step
+    # 2. Crosslink linker to antibody =========================================
+    heat_plus_cold_block.set_temperature(COLD_TEMP_C)
     protocol.comment("STEP 2: Adding linker product to antibodies")
 
-    # Mix 1 µL of Linker 1/2 per 1 µg of antibody in a LoBind 1.5 mL Eppendorf tube
+    # 1 µL of linker mix per 1 µg of antibody
     linker_ul_per_sample = ANTIBODY_WORKING_UG * LINKER_UL_PER_UG_ANTIBODY
     # working volumes keep this under 20 µL, so one P20 transfer per tube
     if linker_ul_per_sample > p20.max_volume:
@@ -551,14 +561,14 @@ def run(protocol: protocol_api.ProtocolContext):
         # dispense against the tube wall just above the antibody solution
         p20.dispense(linker_ul_per_sample, ab_tube.bottom(z=1.0).move(types.Point(x=1.0, y=0, z=0)))
 
-        # Mix - gently pipette up and down with the same tip (no new tip needed).
-        # Keep mix volume below the liquid volume so the tip doesn't pull air / foam.
+        # Gently pipette up and down with the same tip. Keep the mix volume
+        # below the liquid volume so the tip doesn't pull air / foam.
         p20.mix(8, mix_ul, ab_tube.bottom(z=0.5), rate=0.5)
 
-        # Briefly spin down - the robot can't centrifuge, so instead make sure all the
-        # liquid ends up at the bottom of the tube:
-        # 1) slow final dispense + blow out right at the bottom
-        protocol.delay(seconds=2)  # let liquid drain from the tip
+        # In place of a brief spin-down (the robot can't centrifuge), make sure
+        # all the liquid ends up at the bottom of the tube:
+        # 1) let liquid drain from the tip, then blow out right at the bottom
+        protocol.delay(seconds=2)
         p20.blow_out(ab_tube.bottom(z=1.0))
         # 2) drag the tip slowly down the wall to sweep droplets into the pool
         p20.move_to(ab_tube.bottom(z=4.0).move(types.Point(x=1.3, y=0, z=0)), speed=10)
@@ -567,24 +577,15 @@ def run(protocol: protocol_api.ProtocolContext):
         p20.move_to(ab_tube.top(z=2), speed=20)
         p20.drop_tip()
 
-    # MANUAL - Close cap + place sideways on ice under UV for 2 hours
-    # Pause robot while client does UV crosslinking
+    # MANUAL: cap tubes and UV crosslink on ice for 2 hours
     protocol.pause(
-        f"MANUAL UV CROSSLINK: cap tubes, place sideways on ice under ~365 nm UV for "
-        f"120 min. Then return tubes (caps open) to the SAME positions and resume."
+        "MANUAL UV CROSSLINK: cap tubes, place sideways on ice under ~365 nm UV for "
+        "120 min. Then return tubes (caps open) to the SAME positions and resume."
     )
 
-
-
-
-    # 3. Clean up with MWCO filter (remove unbound linkers) =====================
-
-    heat_plus_cold_block.set_temperature(COLD_TEMP_C)  # Set temperature module
-
-    # Show current step
-    protocol.comment(f"STEP 3: Top up to 500 µL with storage buffer")
-
-    # Show current step
+    # 3. Clean-up with MWCO filter (remove unbound linkers) ===================
+    heat_plus_cold_block.set_temperature(COLD_TEMP_C)
+    protocol.comment("STEP 3: Top up to 500 µL with storage buffer")
     protocol.comment(
         "Top up each antibody tube to 500 µL, then transfer 500 µL into the "
         "filter tube on the work block"
@@ -594,9 +595,10 @@ def run(protocol: protocol_api.ProtocolContext):
     p1000.flow_rate.dispense = TOPUP_DISP_UL_S
     p1000.flow_rate.blow_out = BLOWOUT_UL_S
     for index, tube in enumerate(sample_tubes):
-        source = storage_buffer[index // 2]
+        source = storage_buffer[index // 2]  # each buffer tube serves 2 samples
         target = filtered_tubes[index]
         p1000.pick_up_tip()
+        # top up with storage buffer and mix
         p1000.aspirate(TOPUP_ADD_UL, source.bottom(BOTTOM_MM))
         protocol.delay(seconds=TOPUP_DELAY_SEC)
         p1000.dispense(TOPUP_ADD_UL, tube.bottom(BOTTOM_MM))
@@ -605,14 +607,16 @@ def run(protocol: protocol_api.ProtocolContext):
             TOPUP_MIX_REPS, TOPUP_MIX_VOL_UL, tube.bottom(BOTTOM_MM),
             rate=TOPUP_MIX_RATE,
         )
+        # move the whole volume into the filter tube on the work block
         p1000.aspirate(TOPUP_TOTAL_UL, tube.bottom(BOTTOM_SMALL_MM))
         protocol.delay(seconds=TOPUP_DELAY_SEC)
-        p1000.dispense(TOPUP_TOTAL_UL, target.bottom(BOTTOM_MM))
-        p1000.blow_out(target.bottom(BOTTOM_MM))
+        p1000.dispense(TOPUP_TOTAL_UL, target.bottom(BOTTOM_MM + WORK_BLOCK_Z_OFFSET_MM))
+        p1000.blow_out(target.bottom(BOTTOM_MM + WORK_BLOCK_Z_OFFSET_MM))
         p1000.drop_tip()
 
-    cold_block.set_temperature(COLD_TEMP_C)  # Set temperature module
+    cold_block.set_temperature(COLD_TEMP_C)
 
+    # MANUAL: spin the filters down and recover the samples
     protocol.pause(
         "SPIN. The robot has topped up the 12 antibody tubes on the cold "
         "block and transferred {} uL from each into the filter tube at the "
@@ -626,32 +630,31 @@ def run(protocol: protocol_api.ProtocolContext):
             int(TOPUP_TOTAL_UL))
     )
 
-    # re-sync the ledger: the user spun the tubes down to ~15 uL
+    # re-sync the liquid tracking: the user spun the tubes down to ~15 uL
     recovered_liq = protocol.define_liquid(
         "Recovered Sample", "~15 uL after spin", "#80ED99")
     work_block.load_empty(filtered_tubes)
     work_block.load_liquid(filtered_tubes, 15, recovered_liq)
 
-    # Show current step
+    # QC 1: 2 µL from each recovered tube to plate row G
     protocol.comment("STEP 3 QC: 2 µL from each recovered tube to plate row G")
 
     p20.flow_rate.aspirate = P20_SLOW
     p20.flow_rate.dispense = P20_SLOW
     for tube, target in zip(filtered_tubes, qc1):
         p20.pick_up_tip()
-        p20.mix(3, 5.0, tube.bottom(BOTTOM_SMALL_MM), rate=1.0)
-        p20.aspirate(QC_ALIQUOT_UL, tube.bottom(BOTTOM_SMALL_MM))
+        p20.mix(3, 5.0, tube.bottom(BOTTOM_SMALL_MM + WORK_BLOCK_Z_OFFSET_MM), rate=1.0)
+        p20.aspirate(QC_ALIQUOT_UL, tube.bottom(BOTTOM_SMALL_MM + WORK_BLOCK_Z_OFFSET_MM))
         p20.dispense(QC_ALIQUOT_UL, target.bottom(1))
         p20.drop_tip()
 
     protocol.comment("first QC in row G, 13 uL left per tube")
 
-    # 4. Conjugate Linker 2 to Tn5 enzyme ===================================
-    heat_plus_cold_block.set_temperature(ROOM_TEMP_C)  # Set temperature module
+    # 4. Conjugate Linker 2 to Tn5 enzyme =====================================
+    heat_plus_cold_block.set_temperature(ROOM_TEMP_C)
+    protocol.comment("STEP 4: Adding 0.88 µL Tn5 enzyme 1 to each sample")
 
-    # Show current step
-    protocol.comment(f"STEP 4: Adding 0.88 µL Tn5 enzyme 1 to each sample")
-
+    # MANUAL: load the Tn5-1 tube
     protocol.pause(
         "STAGE 4. Place the Tn5-1 tube in work block A1 now (keep it on ice "
         "until this point). Every tube holds 13 uL. Confirm the batch "
@@ -666,26 +669,28 @@ def run(protocol: protocol_api.ProtocolContext):
 
     for tube in filtered_tubes:
         p20.pick_up_tip()
-        p20.aspirate(TN5_VOL_UL, tn5_1.bottom(BOTTOM_SMALL_MM))
-        p20.dispense(TN5_VOL_UL, tube.bottom(BOTTOM_SMALL_MM))
-        p20.mix(MIX_REPS, MIX_VOL_UL, tube.bottom(BOTTOM_SMALL_MM), rate=1.0)
+        p20.aspirate(TN5_VOL_UL, tn5_1.bottom(BOTTOM_SMALL_MM + WORK_BLOCK_Z_OFFSET_MM))
+        p20.dispense(TN5_VOL_UL, tube.bottom(BOTTOM_SMALL_MM + WORK_BLOCK_Z_OFFSET_MM))
+        p20.mix(MIX_REPS, MIX_VOL_UL, tube.bottom(BOTTOM_SMALL_MM + WORK_BLOCK_Z_OFFSET_MM), rate=1.0)
         p20.drop_tip()
 
+    # MANUAL: incubate at room temperature
     protocol.pause(
         "INCUBATION: {} min at room temperature, protected from light. "
         "You can now take the Tn5-1 tube out of work block A1. "
         "Press RESUME to continue.".format(INCUBATION_MINUTES)
     )
 
-    # Show current step
+    # QC 2: 2 µL from each tube to plate row H
     protocol.comment("STEP 4 QC: 2 µL from each tube to plate row H")
 
     for tube, target in zip(filtered_tubes, qc2):
         p20.pick_up_tip()
-        p20.aspirate(QC_ALIQUOT_UL, tube.bottom(BOTTOM_SMALL_MM))
+        p20.aspirate(QC_ALIQUOT_UL, tube.bottom(BOTTOM_SMALL_MM + WORK_BLOCK_Z_OFFSET_MM))
         p20.dispense(QC_ALIQUOT_UL, target.bottom(1))
         p20.drop_tip()
 
+    # MANUAL: run SDS-PAGE on the QC samples and load the Tn5-2 tube
     protocol.home()
     protocol.pause(
         "STEP 4 COMPLETE. First QC in row G, second QC in row H of the 96-well plate. "
@@ -698,15 +703,14 @@ def run(protocol: protocol_api.ProtocolContext):
     tn5_2_liq = protocol.define_liquid("Tn5-2 Enzyme", "keep on ice until Stage 5", "#457B9D")
     work_block.load_liquid([tn5_2], 50, tn5_2_liq)
 
+    # 5. Dimerise Tn5 to form an active enzyme complex ========================
+    cold_block.set_temperature(COLD_TEMP_C)
+    heat_plus_cold_block.set_temperature(ROOM_TEMP_C)
 
-    # 5. Dimerise Tn5 to form an active enzyme complex =====================================
-    cold_block.set_temperature(COLD_TEMP_C)  # Set temperature module
-    heat_plus_cold_block.set_temperature(ROOM_TEMP_C)  # Set temperature module
+    # 20x master mix (20 x DIMER_RECIPE_UL = 483.0 µL in total) in mastermix (reagent_block C1)
+    protocol.comment("STEP 5: Building 20x dimerisation master mix (483.0 µL) in C1 (slot 6)")
 
-    # 20x Master Mix (483.0 µL in total) to mastermix (reagent_block C1)
-    protocol.comment(f"STEP 5: Building 20x dimerisation master mix (483.0 µL) in C1 (slot 6)")
-
-    # 1) Water: 5.2 µL (P20)
+    # 5.1) Water: 5.2 µL (P20)
     p20.pick_up_tip()
     p20.aspirate(5.2, water.bottom(1.0))
     p20.dispense(5.2, mastermix.bottom(2.0))
@@ -714,7 +718,7 @@ def run(protocol: protocol_api.ProtocolContext):
     p20.touch_tip(mastermix, v_offset=-2, speed=20)
     p20.drop_tip()
 
-    # 2) Annealing buffer: 110 µL
+    # 5.2) Annealing buffer: 110 µL (P1000, slow, with delays for viscosity)
     p1000.pick_up_tip()
     p1000.aspirate(110.0, annealing_buffer.bottom(2.0), flow_rate=30.0)
     protocol.delay(seconds=3.0)
@@ -725,33 +729,34 @@ def run(protocol: protocol_api.ProtocolContext):
     p1000.touch_tip(mastermix, v_offset=-2, speed=20)
     p1000.drop_tip()
 
-    # 3) 100% Glycerol: 252 µL (P1000, 99% glycerol settings);
-    #    then mix the partial master mix (~69% glycerol -> 90% settings)
+    # 5.3) 100% glycerol: 252 µL (P1000, 99% glycerol settings),
+    #      then mix the partial master mix (~69% glycerol -> 90% settings)
     p1000.pick_up_tip()
     glycerol_transfer(protocol, p1000, GLYCEROL_SETTINGS["p1000"][99], 252.0, glycerol, mastermix,
                       mix_after=(5, 220.0, GLYCEROL_SETTINGS["p1000"][90]))
     p1000.drop_tip()
 
-    # 4) Adapter mix: 71.2 µL -> 4 x 17.8 µL
-    for i in range(4):
+    # 5.4) Adapter mix: 71.2 µL -> 4 x 17.8 µL (P20, fresh tip each)
+    for _ in range(4):
         p20.pick_up_tip()
-        p20.aspirate(17.8, adapter_mix.bottom(1.0))
+        p20.aspirate(17.8, adapter_mix.bottom(1.0 + WORK_BLOCK_Z_OFFSET_MM))
         p20.dispense(17.8, mastermix.bottom(2.0))
         p20.blow_out(mastermix.top(-2))
         p20.touch_tip(mastermix, v_offset=-2, speed=20)
         p20.drop_tip()
 
-    # 5) Tn5_2: 44.6 µL -> 14.87 + 14.87 + 14.86 µL
+    # 5.5) Tn5-2: 44.6 µL -> 14.87 + 14.87 + 14.86 µL (P20, slow, fresh tip each)
     for vol in (14.87, 14.87, 14.86):
         p20.pick_up_tip()
-        p20.aspirate(vol, tn5_2.bottom(1.0), flow_rate=3.0)
+        p20.aspirate(vol, tn5_2.bottom(1.0 + WORK_BLOCK_Z_OFFSET_MM), flow_rate=3.0)
         protocol.delay(seconds=1.0)
         p20.dispense(vol, mastermix.bottom(2.0), flow_rate=3.0, push_out=1.0)
         protocol.delay(seconds=1.0)
         p20.touch_tip(mastermix, v_offset=-2, speed=20)
         p20.drop_tip()
 
-    # 6) mix 483 µL Master Mix uniformly (300 µL x 10); ~52% glycerol -> 50% settings
+    # 5.6) Mix the 483 µL master mix uniformly (300 µL x 10);
+    #      ~52% glycerol -> P1000 50% settings
     p1000.pick_up_tip()
     mm_s = GLYCEROL_SETTINGS["p1000"][50]
     glycerol_mix(protocol, p1000, mm_s, 10, 300.0, mastermix)
@@ -762,26 +767,26 @@ def run(protocol: protocol_api.ProtocolContext):
     p1000.flow_rate.blow_out = old_bo
     p1000.drop_tip()
 
-    # 7) 24.15 µL (12.08 + 12.07 µL) to the 12 recovered sample tubes
+    # 5.7) 24.15 µL (12.08 + 12.07 µL) master mix to each of the 12 recovered sample tubes.
+    #      Master mix is ~52% glycerol -> P20 90% settings; the final mix in the
+    #      sample tube (~36% glycerol after both additions) -> P20 10% settings.
     protocol.comment(f"Distributing 24.15 µL master mix to each enzyme complex (~{ENZYME_COMPLEX_UL} µL)")
-    # Master mix is ~52% glycerol -> P20 90% settings; the final mix in the
-    # sample tube (~36% glycerol after both additions) -> P20 10% settings
     for ab_tube in filtered_tubes:
         for idx, vol in enumerate((12.08, 12.07)):
             p20.pick_up_tip()
             glycerol_transfer(protocol, p20, GLYCEROL_SETTINGS["p20"][90], vol, mastermix, ab_tube,
+                              dest_z=2.0 + WORK_BLOCK_Z_OFFSET_MM,
                               mix_after=(8, 15.0, GLYCEROL_SETTINGS["p20"][10]) if idx == 1 else None)
             p20.drop_tip()
 
-    # Incubate for 1 hour at RT
+    # MANUAL: incubate for 1 hour at room temperature
     protocol.pause(
         "INCUBATION: Tn5 dimerisation for 1 hr at room temperature. "
         "Start your own timer now, and press RESUME when the hour is up."
     )
 
-
-    # End of run =========================================================
-    cold_block.set_temperature(COLD_TEMP_C)  # Set temperature module
+    # End of run: hold the samples cold =======================================
+    cold_block.set_temperature(COLD_TEMP_C)
 </script>
 <!-- END PROTOCOL TEMPLATE -->
 
