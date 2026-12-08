@@ -45,7 +45,7 @@ requirements = {"robotType": "OT-2", "apiLevel": "2.26"}
 # is made two rows down in the same column (A1 -> C1, B6 -> D6). Each stock is
 # diluted to ANTIBODY_WORKING_UG / ANTIBODY_WORKING_UL (mg/mL == µg/µL) in a
 # final volume of ANTIBODY_WORKING_UL. Row count must equal NUM_ANTIBODIES.
-# (ot2_protocol_csv-importer.html replaces this block with an uploaded CSV.)
+# (The protocol setup GUI, ot2_protocol_setup-gui.html, replaces this block with an uploaded CSV.)
 ANTIBODY_STOCKS_CSV = """
 source_tube,concentration_mg_per_mL
 A1,1.0

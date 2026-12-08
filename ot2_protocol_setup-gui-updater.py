@@ -1,16 +1,16 @@
-"""Embed the current protocol into ot2_protocol_csv-importer.html.
+"""Embed the current protocol into the protocol setup GUI (ot2_protocol_setup-gui.html).
 
-Run this after editing the protocol so the HTML generator uses the latest version:
+Run this after editing the protocol so the setup GUI uses the latest version:
 
-    python ot2_protocol_html-updater.py                      # embeds ot2_protocol_base-code.py
-    python ot2_protocol_html-updater.py path/to/protocol.py  # embeds another protocol
+    python ot2_protocol_setup-gui-updater.py                      # embeds ot2_protocol_base-code.py
+    python ot2_protocol_setup-gui-updater.py path/to/protocol.py  # embeds another protocol
 """
 import re
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-HTML = HERE / "ot2_protocol_csv-importer.html"
+HTML = HERE / "ot2_protocol_setup-gui.html"
 DEFAULT_PROTOCOL = HERE / "ot2_protocol_base-code.py"
 
 BEGIN = "<!-- BEGIN PROTOCOL TEMPLATE -->"
