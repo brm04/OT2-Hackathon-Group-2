@@ -11,7 +11,6 @@ metadata = {
 
 requirements = {"robotType": "OT-2", "apiLevel": "2.26"}
 
-# USER INPUT REQUIRED =======================================================
 # One row per antibody, in sample order (Ab1, Ab2, ...). `source_tube` is the
 # stock tube position (rows A-B) in the slot 1 cold block; its working solution
 # is made two rows down in the same column (A1 -> C1, B6 -> D6). Each stock is
@@ -129,6 +128,10 @@ def glycerol_transfer(protocol, pipette, s, vol, src, dest, src_z=2.0, dest_z=2.
 
 BOTTOM_MM = 2.0
 BOTTOM_SMALL_MM = 0.5
+# Extra height (mm) added to every work_block (slot 3) tip position: the tubes
+# there sit higher than the rack definition, so the tip was hitting the bottom.
+# Increase if the tip still touches; decrease if it fails to reach low volumes.
+WORK_BLOCK_Z_OFFSET_MM = 2.0
 P20_SLOW = 4.0
 MIX_REPS = 5
 MIX_VOL_UL = 8.0
@@ -467,8 +470,8 @@ def run(protocol: protocol_api.ProtocolContext):
         )
         p1000.aspirate(TOPUP_TOTAL_UL, tube.bottom(BOTTOM_SMALL_MM))
         protocol.delay(seconds=TOPUP_DELAY_SEC)
-        p1000.dispense(TOPUP_TOTAL_UL, target.bottom(BOTTOM_MM))
-        p1000.blow_out(target.bottom(BOTTOM_MM))
+        p1000.dispense(TOPUP_TOTAL_UL, target.bottom(BOTTOM_MM + WORK_BLOCK_Z_OFFSET_MM))
+        p1000.blow_out(target.bottom(BOTTOM_MM + WORK_BLOCK_Z_OFFSET_MM))
         p1000.drop_tip()
 
     cold_block.set_temperature(COLD_TEMP_C)  # Set temperature module
@@ -499,8 +502,8 @@ def run(protocol: protocol_api.ProtocolContext):
     p20.flow_rate.dispense = P20_SLOW
     for tube, target in zip(filtered_tubes, qc1):
         p20.pick_up_tip()
-        p20.mix(3, 5.0, tube.bottom(BOTTOM_SMALL_MM), rate=1.0)
-        p20.aspirate(QC_ALIQUOT_UL, tube.bottom(BOTTOM_SMALL_MM))
+        p20.mix(3, 5.0, tube.bottom(BOTTOM_SMALL_MM + WORK_BLOCK_Z_OFFSET_MM), rate=1.0)
+        p20.aspirate(QC_ALIQUOT_UL, tube.bottom(BOTTOM_SMALL_MM + WORK_BLOCK_Z_OFFSET_MM))
         p20.dispense(QC_ALIQUOT_UL, target.bottom(1))
         p20.drop_tip()
 
@@ -526,9 +529,9 @@ def run(protocol: protocol_api.ProtocolContext):
 
     for tube in filtered_tubes:
         p20.pick_up_tip()
-        p20.aspirate(TN5_VOL_UL, tn5_1.bottom(BOTTOM_SMALL_MM))
-        p20.dispense(TN5_VOL_UL, tube.bottom(BOTTOM_SMALL_MM))
-        p20.mix(MIX_REPS, MIX_VOL_UL, tube.bottom(BOTTOM_SMALL_MM), rate=1.0)
+        p20.aspirate(TN5_VOL_UL, tn5_1.bottom(BOTTOM_SMALL_MM + WORK_BLOCK_Z_OFFSET_MM))
+        p20.dispense(TN5_VOL_UL, tube.bottom(BOTTOM_SMALL_MM + WORK_BLOCK_Z_OFFSET_MM))
+        p20.mix(MIX_REPS, MIX_VOL_UL, tube.bottom(BOTTOM_SMALL_MM + WORK_BLOCK_Z_OFFSET_MM), rate=1.0)
         p20.drop_tip()
 
     protocol.pause(
@@ -542,7 +545,7 @@ def run(protocol: protocol_api.ProtocolContext):
 
     for tube, target in zip(filtered_tubes, qc2):
         p20.pick_up_tip()
-        p20.aspirate(QC_ALIQUOT_UL, tube.bottom(BOTTOM_SMALL_MM))
+        p20.aspirate(QC_ALIQUOT_UL, tube.bottom(BOTTOM_SMALL_MM + WORK_BLOCK_Z_OFFSET_MM))
         p20.dispense(QC_ALIQUOT_UL, target.bottom(1))
         p20.drop_tip()
 
@@ -595,7 +598,7 @@ def run(protocol: protocol_api.ProtocolContext):
     # 4) Adapter mix: 71.2 µL -> 4 x 17.8 µL
     for i in range(4):
         p20.pick_up_tip()
-        p20.aspirate(17.8, adapter_mix.bottom(1.0))
+        p20.aspirate(17.8, adapter_mix.bottom(1.0 + WORK_BLOCK_Z_OFFSET_MM))
         p20.dispense(17.8, mastermix.bottom(2.0))
         p20.blow_out(mastermix.top(-2))
         p20.touch_tip(mastermix, v_offset=-2, speed=20)
@@ -604,7 +607,7 @@ def run(protocol: protocol_api.ProtocolContext):
     # 5) Tn5_2: 44.6 µL -> 14.87 + 14.87 + 14.86 µL
     for vol in (14.87, 14.87, 14.86):
         p20.pick_up_tip()
-        p20.aspirate(vol, tn5_2.bottom(1.0), flow_rate=3.0)
+        p20.aspirate(vol, tn5_2.bottom(1.0 + WORK_BLOCK_Z_OFFSET_MM), flow_rate=3.0)
         protocol.delay(seconds=1.0)
         p20.dispense(vol, mastermix.bottom(2.0), flow_rate=3.0, push_out=1.0)
         protocol.delay(seconds=1.0)
@@ -630,6 +633,7 @@ def run(protocol: protocol_api.ProtocolContext):
         for idx, vol in enumerate((12.08, 12.07)):
             p20.pick_up_tip()
             glycerol_transfer(protocol, p20, GLYCEROL_SETTINGS["p20"][90], vol, mastermix, ab_tube,
+                              dest_z=2.0 + WORK_BLOCK_Z_OFFSET_MM,
                               mix_after=(8, 15.0, GLYCEROL_SETTINGS["p20"][10]) if idx == 1 else None)
             p20.drop_tip()
 
