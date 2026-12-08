@@ -6,7 +6,7 @@ The protocol builds twelve enzyme-antibody probes. Each probe is one antibody ca
 
 The robot performs every liquid-handling step. Four operations happen off the deck and are carried out by the operator at pause points: UV crosslinking, centrifugation, incubation in the dark, and SDS-PAGE sampling. Two further pauses are timed incubations: the 2 h linker conjugation at 37°C and the final 1 h dimerisation. The robot will hold position and the operator runs the clock.
 
-**Table 1. Division of work between robot and operator**
+<p align="center"><strong>Table 1. Division of work between robot and operator</strong></p>
 
 | Stage | What the robot does | What the operator does |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ The robot performs every liquid-handling step. Four operations happen off the de
 
 ## 2. Deck set-up
 
-**Table 2. Hardware setting**
+<p align="center"><strong>Table 2. Hardware setting</strong></p>
 
 | Setting | Details |
 | --- | --- |
@@ -30,7 +30,7 @@ The robot performs every liquid-handling step. Four operations happen off the de
 | Deck slots used | 1, 3, 6, 7, 9, 10, 11 |
 | Final product | 12 tubes of Tn5-antibody probe, approximately 36 µL each |
 
-**Table 3. Labware per slot**
+<p align="center"><strong>Table 3. Labware per slot</strong></p>
 
 | Slot | Labware | Purpose |
 | --- | --- | --- |
@@ -44,11 +44,11 @@ The robot performs every liquid-handling step. Four operations happen off the de
 
 ![Labware setting](README_Pseudocode_assets/figure_1_labware.png)
 
-*Figure 1. Labware setting*
+<p align="center"><em>Figure 1. Labware setting</em></p>
 
 ## 3. Reagents
 
-**Table 4. Reagent map for the run (For 12 samples)**
+<p align="center"><strong>Table 4. Reagent map for the run (For 12 samples)</strong></p>
 
 | Reagent | Position | Loaded volume | Note |
 | --- | --- | --- | --- |
@@ -74,7 +74,7 @@ Antibody nomalization will be done as follows: Each working solution therefore c
 
 Therefore the concentrations are not typed into the robot script. They travel in a CSV file. Operator need to write the concentrations into the CSV by hand (The example CSV is on the protal *ot2_protocol_csv-importer.html*). Upload the file to the portal, which returns a ready-to-run Opentrons protocol with the volumes already calculated and written in. Upload that protocol to the Opentrons app and start the run.
 
-**Table 5. Example CSV**
+<p align="center"><strong>Table 5. Example CSV</strong></p>
 
 ```csv
 source_tube,concentration_mg_per_mL
@@ -94,7 +94,7 @@ B6,2.1
 
 ![CSV upload portal](README_Pseudocode_assets/figure_3_csv_portal.png)
 
-*Figure 3. CSV upload protal*
+<p align="center"><em>Figure 3. CSV upload protal</em></p>
 
 **Reagents:** antibody stocks, antibody block A1-A6 and B1-B6; water/diluent, reagent block A1.
 
@@ -109,7 +109,7 @@ B6,2.1
 
 ### Step 1 - Linker conjugation
 
-**Table 6. Composition of the linker mix**
+<p align="center"><strong>Table 6. Composition of the linker mix</strong></p>
 
 | Component | Volume |
 | --- | --- |
@@ -175,7 +175,7 @@ B6,2.1
 
 ### Step 5 - Dimerisation master mix
 
-**Table 7. Dimerisation recipe, per sample and as the 20-fold batch**
+<p align="center"><strong>Table 7. Dimerisation recipe, per sample and as the 20-fold batch</strong></p>
 
 | Component | Per sample (µL) | 20-fold mix (µL) |
 | --- | --- | --- |
@@ -190,7 +190,7 @@ B6,2.1
 
 Every transfer that moves glycerol uses a viscosity profile. The profile is chosen from the glycerol fraction of the liquid being moved, and the fraction changes as the mix is built: about 69% after the glycerol alone has gone in, 52% in the finished master mix, and 36% once the master mix is diluted by the enzyme complex in the sample tube.
 
-**Table 8. Glycerol profiles used in Step 5**
+<p align="center"><strong>Table 8. Glycerol profiles used in Step 5</strong></p>
 
 | Profile | Used for | Aspirate (µL/s) | Pause (s) | Dispense (µL/s) | Pause (s) | Withdraw (mm/s) | Blow out (µL/s) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
