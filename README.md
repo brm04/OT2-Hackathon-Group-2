@@ -19,9 +19,9 @@ Defne Karagul, Brian Matsuhashi, Yuwen Su, Zihao Yang
 | --- | --- |
 | [ot2_protocol_base-code.py](ot2_protocol_base-code.py) | The production protocol. |
 | [ot2_protocol_dye_test.py](ot2_protocol_dye_test.py) | The same liquid handling, with dyes in place of reagents, for checking accuracy on a plate reader. |
-| [ot2_protocol_csv-importer.html](ot2_protocol_csv-importer.html) | A browser page that turns an antibody-stock CSV into a ready-to-run protocol `.py`. |
-| [ot2_protocol_html-updater.py](ot2_protocol_html-updater.py) | Copies the current protocol into the HTML page so the page uses the latest version. |
-| [antibody_stocks_example.csv](antibody_stocks_example.csv) | An example antibody-stock CSV with 12 stocks (A1–B6, 0.5–2.8 mg/mL), to upload to the HTML page or use as a template. It matches what the page's **Download example CSV** button gives you. |
+| [ot2_protocol_setup-gui.html](ot2_protocol_setup-gui.html) | The protocol setup GUI: a browser page that turns an antibody-stock CSV and optional run settings into a ready-to-run protocol `.py`, with a deck setup diagram and loading checklist. |
+| [ot2_protocol_setup-gui-updater.py](ot2_protocol_setup-gui-updater.py) | Copies the current protocol into the setup GUI so it uses the latest version. |
+| [antibody_stocks_example.csv](antibody_stocks_example.csv) | An example antibody-stock CSV with 12 stocks (A1–B6, 0.5–2.8 mg/mL), to upload to the setup GUI or use as a template. It matches what the setup GUI's **Download example CSV** button gives you. |
 
 Both protocols target the OT-2 with API level 2.26.
 
@@ -44,9 +44,9 @@ The robot does the pipetting. Steps it can't do, such as incubation, UV crosslin
 
 ## Protocol set-up
 
-### Generating the protocol from your antibody stocks
+### Setting up the protocol with the setup GUI
 
-1. Open `ot2_protocol_csv-importer.html` in a browser. It works offline and needs no server.
+1. Open `ot2_protocol_setup-gui.html` in a browser. It works offline and needs no server.
 2. Upload a CSV of your antibody stocks. Use **Download example CSV** if you need a template.
 3. Optionally, adjust the run settings: antibody amount per sample, working volume, linker overage, Tn5-1 volume, tip heights (including the slot 3 work-block offset), flow rates and mix repetitions. Each setting shows its default, and settings that would break the run are blocked. Changed settings are listed at the top of the generated file.
 4. Check the review table, which lists the antibody and diluent volume for each tube, along with any errors or warnings.
@@ -72,7 +72,7 @@ B6,2.8
 - Each working solution is made two rows down in the same column (A1 → C1, B6 → D6).
 - Every stock must be at least as concentrated as the working concentration (3 µg in 7 µL ≈ 0.429 mg/mL). If a stock needs less than 1 µL, the protocol warns that the P20 is inaccurate at that volume.
 
-The HTML page runs the same checks as the protocol before it lets you download.
+The setup GUI runs the same checks as the protocol before it lets you download.
 
 ### Deck layout
 
@@ -113,29 +113,31 @@ In test mode, extra QC goes into the 96-well plate on slot 7:
 
 To read the plate, add 98 µL of the buffer your fluorescein standard curve was made in to each used well (a 50× dilution), mix, and move 80 µL to a black flat-bottom plate. Keep plates covered, because fluorescein bleaches in light.
 
-### Updating the HTML page after editing the protocol
+### Updating the setup GUI after editing the protocol
 
-The HTML page carries its own copy of the protocol, stored between `<!-- BEGIN PROTOCOL TEMPLATE -->` and `<!-- END PROTOCOL TEMPLATE -->`. After you change the protocol, run:
+The setup GUI carries its own copy of the protocol, stored between `<!-- BEGIN PROTOCOL TEMPLATE -->` and `<!-- END PROTOCOL TEMPLATE -->`. After you change the protocol, run:
 
 ```bash
-python ot2_protocol_html-updater.py                            # embeds ot2_protocol_base-code.py
-python ot2_protocol_html-updater.py ot2_protocol_dye_test.py   # or embed another protocol
+python ot2_protocol_setup-gui-updater.py                            # embeds ot2_protocol_base-code.py
+python ot2_protocol_setup-gui-updater.py ot2_protocol_dye_test.py   # or embed another protocol
 ```
 
 The protocol you embed must contain an `ANTIBODY_STOCKS_CSV = """..."""` block and must not contain `</script`.
 
-You can also skip this step: in the page, open **Advanced: use a different protocol template** and choose a `.py` file. The page reads `ANTIBODY_WORKING_UG`, `ANTIBODY_WORKING_UL` and `NUM_ANTIBODIES` from whichever template it uses.
+You can also skip this step: in the setup GUI, open **Advanced: use a different protocol template** and choose a `.py` file. The setup GUI reads its run settings and their defaults (such as `ANTIBODY_WORKING_UG`, `ANTIBODY_WORKING_UL` and `WORK_BLOCK_Z_OFFSET_MM`) and `NUM_ANTIBODIES` from whichever template it uses, and shows only the settings that template contains.
 
 
 ## Issues encountered and features added
 
 | Issue | What we added |
 | --- | --- |
-| Antibody stocks arrive at different concentrations, and editing the volumes in the code by hand is error-prone. | The protocol reads stock concentrations from a CSV block and calculates the antibody and diluent volumes itself. The HTML importer lets users supply the CSV without opening the code, and checks it first. |
-| Keeping the HTML page in step with the latest protocol by hand. | `ot2_protocol_html-updater.py` copies the protocol into the page in one command. |
+| Antibody stocks arrive at different concentrations, and editing the volumes in the code by hand is error-prone. | The protocol reads stock concentrations from a CSV block and calculates the antibody and diluent volumes itself. The setup GUI lets users supply the CSV without opening the code, and checks it first. |
+| Keeping the setup GUI in step with the latest protocol by hand. | `ot2_protocol_setup-gui-updater.py` copies the protocol into the setup GUI in one command. |
+| Tip heights, flow rates and sample amounts sometimes need tuning for a run, which meant editing the code. | The setup GUI exposes these settings with defaults, allowed ranges and checks, and lists any changes at the top of the generated file. |
+| Loading the deck by hand is easy to get wrong when stock positions change between runs. | The setup GUI draws the deck for the uploaded CSV and gives a loading checklist with the volume each tube needs. |
 | Tips hit the bottom of the tubes in the slot 3 rack, because the tubes sit higher than the labware definition says. | `WORK_BLOCK_Z_OFFSET_MM` raises every tip position on that rack by 2 mm. |
 | Glycerol and the glycerol-rich master mix are too viscous for the default flow rates, which leaves liquid behind. | `GLYCEROL_SETTINGS` holds measured flow rates, delays, withdrawal speeds and blow-out rates for each pipette and glycerol %. The `glycerol_transfer` and `glycerol_mix` helpers apply them. |
-| Some volumes are below the P20 minimum of 1 µL, such as 0.88 µL of Tn5-1 and very concentrated antibody stocks. | For Tn5-1, the tip stays in the liquid and mixes straight away. For small stock volumes, the protocol and HTML page warn and suggest pre-diluting. |
+| Some volumes are below the P20 minimum of 1 µL, such as 0.88 µL of Tn5-1 and very concentrated antibody stocks. | For Tn5-1, the tip stays in the liquid and mixes straight away. For small stock volumes, the protocol and setup GUI warn and suggest pre-diluting. |
 | The Linker 1 volume can exceed the P20's 20 µL. | It is moved in equal chunks with a single tip. |
 | The last tubes ran short of linker mix because of dead volume. | The linker mix is made with 10% overage (`LINKER_OVERAGE`). |
 | The robot can't spin tubes down to collect liquid at the bottom. | After each linker addition, the tip blows out at the bottom of the tube, slowly sweeps down the wall, and leaves slowly. |
@@ -150,4 +152,4 @@ You can also skip this step: in the page, open **Advanced: use a different proto
 - **Support other numbers of antibodies.** The protocol assumes exactly 12 antibodies. The CSV, tube positions and QC rows could all adapt to fewer or more samples.
 - **Use a custom labware definition for the work block.** This would replace the 2 mm `WORK_BLOCK_Z_OFFSET_MM` workaround with the correct tube heights.
 - **Time incubations on the robot.** Incubations are currently manual pauses where the user starts their own timer. Using `protocol.delay` with a final pause would make the timing consistent. However, this would depend on the user's ability to consistently finish mannual protocols in the fixed time.
-- **Expose more settings in the HTML page.** The page currently edits only the CSV block. It could also set the antibody amount, working volume and number of samples.
+- **Set the number of samples in the setup GUI.** The setup GUI sets the antibody amount, working volume, tip heights and flow rates, but the number of samples is fixed at 12 (see above).
