@@ -10,26 +10,29 @@
     --line: #dde1e8; --accent: #2f6fde; --accent-ink: #fff;
     --ok: #1f8a4c; --warn: #a86400; --err: #c4302b;
     --ok-bg: #e8f6ee; --warn-bg: #fff4e0; --err-bg: #fdecea;
+    --changed: #eef4ff;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background: var(--bg); color: var(--ink);
   }
-  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
+  main { max-width: 920px; margin: 0 auto; padding: 32px 20px 64px; }
   h1 { font-size: 24px; margin: 0 0 4px; }
+  h3 { font-size: 13px; margin: 16px 0 8px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
   .sub { color: var(--muted); margin: 0 0 24px; }
   .card {
     background: var(--card); border: 1px solid var(--line); border-radius: 10px;
     padding: 20px; margin-bottom: 16px;
   }
   .card h2 { font-size: 16px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+  .card h2 .tag { font-size: 12px; font-weight: 500; color: var(--muted); }
   .step {
     display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
     background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 600;
   }
   .drop {
-    border: 2px dashed var(--line); border-radius: 8px; padding: 28px; text-align: center;
+    display: block; border: 2px dashed var(--line); border-radius: 8px; padding: 28px; text-align: center;
     color: var(--muted); cursor: pointer; transition: border-color .15s, background .15s;
   }
   .drop:hover, .drop.over { border-color: var(--accent); background: #f0f5ff; }
@@ -45,7 +48,7 @@
   button:disabled { opacity: .45; cursor: not-allowed; }
   .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
   th .unit { text-transform: none; }
   td.num, th.num { text-align: right; }
@@ -56,7 +59,7 @@
   .msgs .error { background: var(--err-bg); color: var(--err); }
   .msgs .warning { background: var(--warn-bg); color: var(--warn); }
   .msgs .ok { background: var(--ok-bg); color: var(--ok); }
-  .params { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-bottom: 4px; }
+  .params { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-bottom: 12px; }
   .param { background: #f3f5f8; border-radius: 6px; padding: 8px 10px; }
   .param .k { font-size: 12px; color: var(--muted); }
   .param .v { font-weight: 600; }
@@ -70,12 +73,41 @@
     font-size: 12px; max-height: 360px;
   }
   .hidden { display: none; }
+
+  /* Parameters */
+  .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+  .field { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .field.changed { background: var(--changed); border-color: #b9cdf5; }
+  .field.bad { background: var(--err-bg); border-color: #f0b8b4; }
+  .field label { display: block; font-size: 13px; font-weight: 600; }
+  .field .name { font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); }
+  .field .in { display: flex; align-items: center; gap: 6px; margin: 6px 0 2px; }
+  .field input[type=number] {
+    font: inherit; width: 110px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .field .unit { color: var(--muted); font-size: 13px; }
+  .field .def { margin-left: auto; font-size: 12px; color: var(--muted); }
+  .field .help { font-size: 12px; color: var(--muted); }
+
+  /* Deck setup */
+  .deck-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 16px; align-items: start; }
+  @media (max-width: 760px) { .deck-wrap { grid-template-columns: 1fr; } }
+  .deck svg { width: 100%; height: auto; display: block; }
+  .legend { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+  .legend li { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .legend .sw { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid rgba(0,0,0,.35); }
+  .legend .sw.dash { border-style: dashed; background: #fff !important; }
+  .legend .sw.jit { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #d9822b; }
+  .legend .sep { margin: 10px 0 6px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+  .when { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  td .over { color: var(--err); font-weight: 600; }
 </style>
 </head>
 <body>
 <main>
   <h1>OT-2 Protocol Generator</h1>
-  <p class="sub">Upload your antibody stock CSV to get a ready-to-run Opentrons protocol (<code>.py</code>) with your antibody concentrations filled in.</p>
+  <p class="sub">Upload your antibody stock CSV, adjust any run settings, and download a ready-to-run Opentrons protocol (<code>.py</code>) with a matching deck setup guide.</p>
 
   <section class="card">
     <h2><span class="step">1</span> Upload antibody CSV</h2>
@@ -95,8 +127,22 @@
     </div>
   </section>
 
+  <section class="card">
+    <h2><span class="step">2</span> Adjust run settings <span class="tag">optional</span></h2>
+    <p class="hint" style="margin-top:0">
+      Defaults come from the protocol template. Change a value only if your set-up needs it, such as a different
+      antibody amount, a new Tn5 batch or tips touching the tube bottom. Changed values are highlighted and
+      listed at the top of the downloaded file.
+    </p>
+    <div id="fields"></div>
+    <ul class="msgs" id="paramMsgs"></ul>
+    <div class="row" style="margin-top:12px">
+      <button id="resetBtn" type="button">Reset all to defaults</button>
+    </div>
+  </section>
+
   <section class="card hidden" id="reviewCard">
-    <h2><span class="step">2</span> Review</h2>
+    <h2><span class="step">3</span> Review</h2>
     <table>
       <thead>
         <tr>
@@ -110,16 +156,42 @@
   </section>
 
   <section class="card hidden" id="outCard">
-    <h2><span class="step">3</span> Download protocol</h2>
+    <h2><span class="step">4</span> Download protocol</h2>
     <div class="row">
       <input type="text" id="outName" value="antibody_conjugation_protocol.py" aria-label="Output file name">
       <button class="primary" id="downloadBtn" type="button" disabled>Download protocol .py</button>
     </div>
     <p class="hint">Upload the downloaded file in the Opentrons App, or check it first with <code>opentrons_simulate &lt;file&gt;.py</code>.</p>
     <details>
-      <summary>Preview the CSV block in the generated protocol</summary>
+      <summary>Preview the generated settings and CSV block</summary>
       <pre id="preview"></pre>
     </details>
+  </section>
+
+  <section class="card" id="deckCard">
+    <h2><span class="step" id="deckStep">3</span> Deck setup</h2>
+    <p class="hint" id="deckNote" style="margin-top:0"></p>
+    <div class="deck-wrap">
+      <div class="deck" id="deck"></div>
+      <div>
+        <ul class="legend" id="legend"></ul>
+      </div>
+    </div>
+    <h3>Loading checklist</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Slot</th><th>Position</th><th>Contents</th>
+          <th class="num">Run uses <span class="unit">(µL)</span></th><th class="num">Load <span class="unit">(µL)</span></th><th>When</th>
+        </tr>
+      </thead>
+      <tbody id="loadBody"></tbody>
+    </table>
+    <p class="hint">
+      <em>Run uses</em> is what the robot draws from that tube with your CSV and settings. <em>Load</em> is the volume
+      the protocol assumes for the Opentrons App deck view; leave a little extra for dead volume.
+      Hover over a well in the diagram for details.
+    </p>
   </section>
 
   <details>
@@ -225,7 +297,8 @@ LINKER_UL_PER_UG_ANTIBODY = 1.0
 LINKER_OVERAGE = 1.1
 
 # Step 3: top-up, MWCO transfer and QC
-SAMPLE_VOL_UL = 10.0                          # antibody + linker in each tube
+# antibody + linker in each tube (7 + 3 = 10 µL by default)
+SAMPLE_VOL_UL = ANTIBODY_WORKING_UL + ANTIBODY_WORKING_UG * LINKER_UL_PER_UG_ANTIBODY
 TOPUP_TOTAL_UL = 500.0                        # volume loaded onto each filter
 TOPUP_ADD_UL = TOPUP_TOTAL_UL - SAMPLE_VOL_UL  # storage buffer added per tube
 QC_ALIQUOT_UL = 2.0                           # QC sample taken after steps 3 and 4
@@ -652,7 +725,7 @@ def run(protocol: protocol_api.ProtocolContext):
 
     # 4. Conjugate Linker 2 to Tn5 enzyme =====================================
     heat_plus_cold_block.set_temperature(ROOM_TEMP_C)
-    protocol.comment("STEP 4: Adding 0.88 µL Tn5 enzyme 1 to each sample")
+    protocol.comment(f"STEP 4: Adding {TN5_VOL_UL} µL Tn5 enzyme 1 to each sample")
 
     # MANUAL: load the Tn5-1 tube
     protocol.pause(
@@ -797,24 +870,93 @@ def run(protocol: protocol_api.ProtocolContext):
   const CSV_BLOCK_RE = /ANTIBODY_STOCKS_CSV\s*=\s*"""[\s\S]*?"""/;
   const VALID_TUBE_RE = /^[AB][1-6]$/;
   const P20_MIN_UL = 1.0;
+  const P20_MAX_UL = 20.0;
   const REQUIRED = ["source_tube", "concentration_mg_per_mL"];
+
+  // Run settings that can be changed here. `name` is the constant in the protocol;
+  // only constants found in the template are shown.
+  const PARAM_GROUPS = [
+    { title: "Sample amounts", items: [
+      { name: "ANTIBODY_WORKING_UG", label: "Antibody per sample", unit: "µg", min: 0.5, max: 10, step: 0.1,
+        help: "Also sets the linker volume per sample (1 µL per µg)." },
+      { name: "ANTIBODY_WORKING_UL", label: "Working solution volume", unit: "µL", min: 3, max: 20, step: 0.5,
+        help: "Stock + diluent in each working tube. At most 20 µL (one P20 transfer)." },
+      { name: "LINKER_OVERAGE", label: "Linker mix overage", unit: "×", min: 1, max: 1.5, step: 0.05,
+        help: "Extra linker mix made so the last tubes aren't short." },
+      { name: "TN5_VOL_UL", label: "Tn5-1 per sample", unit: "µL", min: 0.5, max: 5, step: 0.01,
+        help: "Set from the enzyme batch concentration." },
+    ]},
+    { title: "Tip heights", items: [
+      { name: "WORK_BLOCK_Z_OFFSET_MM", label: "Work block (slot 3) extra height", unit: "mm", min: 0, max: 6, step: 0.1,
+        help: "Raise if the tip hits the tube bottom in slot 3; lower if it can't reach small volumes." },
+      { name: "BOTTOM_MM", label: "Standard tip height", unit: "mm", min: 0.5, max: 6, step: 0.1,
+        help: "Above the well bottom, for the P1000 top-up and transfer." },
+      { name: "BOTTOM_SMALL_MM", label: "Low-volume tip height", unit: "mm", min: 0.1, max: 3, step: 0.1,
+        help: "Above the well bottom, when emptying tubes and for QC and Tn5-1 transfers." },
+    ]},
+    { title: "Liquid handling", items: [
+      { name: "P20_SLOW", label: "P20 slow flow rate", unit: "µL/s", min: 1, max: 20, step: 0.5,
+        help: "Aspirate and dispense rate for the QC and Tn5-1 steps." },
+      { name: "MIX_REPS", label: "Tn5-1 mix repetitions", unit: "×", min: 1, max: 20, step: 1, int: true,
+        help: "Mixes after adding Tn5-1 to each sample." },
+      { name: "MIX_VOL_UL", label: "Tn5-1 mix volume", unit: "µL", min: 1, max: 12, step: 0.5,
+        help: "Keep below the ~13.9 µL in each tube so the tip doesn't pull air." },
+      { name: "TOPUP_ASP_UL_S", label: "P1000 top-up aspirate rate", unit: "µL/s", min: 20, max: 500, step: 10 },
+      { name: "TOPUP_DISP_UL_S", label: "P1000 top-up dispense rate", unit: "µL/s", min: 20, max: 500, step: 10 },
+      { name: "BLOWOUT_UL_S", label: "P1000 blow-out rate", unit: "µL/s", min: 5, max: 300, step: 5 },
+      { name: "TOPUP_DELAY_SEC", label: "Pause after each top-up aspirate", unit: "s", min: 0, max: 10, step: 0.5 },
+      { name: "TOPUP_MIX_REPS", label: "Top-up mix repetitions", unit: "×", min: 1, max: 20, step: 1, int: true,
+        help: "Mixes after topping each tube up with storage buffer." },
+    ]},
+  ];
+  const ALL_PARAMS = PARAM_GROUPS.flatMap((g) => g.items);
+
+  // Liquid colours match define_liquid() in the protocol (Opentrons App deck view).
+  const COL = {
+    stock: "#B388EB", diluent: "#A8DADC", storage: "#F6AE2D", linker1: "#8338EC", linker2: "#FF70A6",
+    anneal: "#80ED99", glycerol: "#FFE066", adapter: "#F4845F", tn5_1: "#118AB2", tn5_2: "#457B9D",
+    sample: "#80ED99", mm: "#5d6577", qc: "#2f6fde",
+  };
 
   const $ = (id) => document.getElementById(id);
 
   let template = $("protocol-template").textContent.replace(/^\n/, "");
   let templateName = "built-in";
-  let parsed = null;     // { rows, fileName }
+  let parsed = null;     // { rows, parseErrors, fileName }
   let generated = null;  // string
+  const overrides = {};  // constant name -> raw input string (only when changed)
 
   // ---- Template constants -------------------------------------------------
+  function constRe(name) {
+    return new RegExp("^(" + name + "\\s*=\\s*)([0-9][0-9.]*)", "m");
+  }
   function readConst(name, fallback) {
-    const m = template.match(new RegExp("^" + name + "\\s*=\\s*([0-9.]+)", "m"));
-    return m ? parseFloat(m[1]) : fallback;
+    const m = template.match(constRe(name));
+    return m ? parseFloat(m[2]) : fallback;
+  }
+  function templateRaw(name) {
+    const m = template.match(constRe(name));
+    return m ? m[2] : null;
+  }
+  // Current value: the user's setting if changed, else the template default.
+  function val(name, fallback) {
+    return name in overrides ? Number(overrides[name]) : readConst(name, fallback);
   }
   function constants() {
-    const ug = readConst("ANTIBODY_WORKING_UG", 3);
-    const ul = readConst("ANTIBODY_WORKING_UL", 7);
-    return { ug, ul, conc: ug / ul, n: readConst("NUM_ANTIBODIES", 12) };
+    const ug = val("ANTIBODY_WORKING_UG", 3);
+    const ul = val("ANTIBODY_WORKING_UL", 7);
+    const linkerPerUg = readConst("LINKER_UL_PER_UG_ANTIBODY", 1);
+    const r1 = readConst("LINKER1_RATIO", 10), r2 = readConst("LINKER2_RATIO", 1);
+    const n = readConst("NUM_ANTIBODIES", 12);
+    const linkerPerSample = ug * linkerPerUg;
+    const linkerTotal = linkerPerSample * n * val("LINKER_OVERAGE", 1.1);
+    const topupTotal = readConst("TOPUP_TOTAL_UL", 500);
+    return {
+      ug, ul, conc: ug / ul, n, linkerPerSample, linkerTotal,
+      linker1: linkerTotal * r1 / (r1 + r2), linker2: linkerTotal * r2 / (r1 + r2),
+      topupAdd: topupTotal - (ul + linkerPerSample), topupTotal,
+      tn5: val("TN5_VOL_UL", 0.88),
+    };
   }
   function renderParams() {
     const c = constants();
@@ -827,6 +969,66 @@ def run(protocol: protocol_api.ProtocolContext):
     ];
     $("params").innerHTML = items.map(([k, v]) =>
       `<div class="param"><div class="k">${k}</div><div class="v">${escapeHtml(String(v))}</div></div>`).join("");
+  }
+
+  // ---- Run settings -------------------------------------------------------
+  function renderFields() {
+    for (const k of Object.keys(overrides)) delete overrides[k];
+    $("fields").innerHTML = PARAM_GROUPS.map((g) => {
+      const items = g.items.filter((p) => templateRaw(p.name) !== null);
+      if (!items.length) return "";
+      return `<h3>${g.title}</h3><div class="fields">` + items.map((p) => `
+        <div class="field" id="f_${p.name}">
+          <label for="in_${p.name}">${escapeHtml(p.label)}</label>
+          <div class="name">${p.name}</div>
+          <div class="in">
+            <input type="number" id="in_${p.name}" data-name="${p.name}" value="${templateRaw(p.name)}"
+              min="${p.min}" max="${p.max}" step="${p.step}">
+            <span class="unit">${p.unit}</span>
+            <span class="def">default ${templateRaw(p.name)}</span>
+          </div>
+          ${p.help ? `<div class="help">${escapeHtml(p.help)}</div>` : ""}
+        </div>`).join("") + `</div>`;
+    }).join("");
+    $("fields").querySelectorAll("input").forEach((el) => el.addEventListener("input", onParamInput));
+  }
+
+  function onParamInput(e) {
+    const name = e.target.dataset.name;
+    const raw = e.target.value.trim();
+    if (raw === "" || Number(raw) === readConst(name)) delete overrides[name];
+    else overrides[name] = raw;
+    refresh();
+  }
+
+  // Range and cross checks on the settings. Returns { errors, warnings }.
+  function checkParams() {
+    const errors = [], warnings = [];
+    for (const p of ALL_PARAMS) {
+      const el = $("in_" + p.name);
+      if (!el) continue;
+      const raw = el.value.trim();
+      const v = Number(raw);
+      let bad = false;
+      if (raw === "" || !isFinite(v)) { errors.push(`${p.label}: enter a number.`); bad = true; }
+      else if (v < p.min || v > p.max) { errors.push(`${p.label}: ${v} ${p.unit} is outside ${p.min}–${p.max} ${p.unit}.`); bad = true; }
+      else if (p.int && !Number.isInteger(v)) { errors.push(`${p.label}: must be a whole number.`); bad = true; }
+      const field = $("f_" + p.name);
+      field.classList.toggle("bad", bad);
+      field.classList.toggle("changed", !bad && p.name in overrides);
+    }
+    if (errors.length) return { errors, warnings };
+
+    const c = constants();
+    if (c.linkerPerSample > P20_MAX_UL) errors.push(`Linker per sample (${c.linkerPerSample} µL) is above the P20 maximum (${P20_MAX_UL} µL). Lower the antibody per sample.`);
+    if (c.linker2 > P20_MAX_UL) errors.push(`Linker 2 (${c.linker2.toFixed(2)} µL) is above the P20 maximum (${P20_MAX_UL} µL) for a single transfer.`);
+    if (c.linkerTotal > 180) warnings.push(`The linker mix (${c.linkerTotal.toFixed(1)} µL) nearly fills the 200 µL PCR well in slot 7 A1.`);
+    if (c.linker2 < P20_MIN_UL) warnings.push(`Linker 2 (${c.linker2.toFixed(2)} µL) is below the P20 minimum (${P20_MIN_UL} µL), so accuracy is reduced.`);
+    if (val("LINKER_OVERAGE", 1.1) < 1.05) warnings.push("With less than 5% linker overage the last tubes may come up short.");
+    if (c.tn5 >= P20_MIN_UL) warnings.push(`Tn5-1 is now ${c.tn5} µL. The Step 4 pause message still says the volume is below the P20 minimum; you can ignore that line.`);
+    const defaultSample = readConst("ANTIBODY_WORKING_UL", 7) + readConst("ANTIBODY_WORKING_UG", 3) * readConst("LINKER_UL_PER_UG_ANTIBODY", 1);
+    if (Math.abs(c.ul + c.linkerPerSample - defaultSample) > 1e-9) warnings.push(`Each tube now holds ${(c.ul + c.linkerPerSample).toFixed(1)} µL before the top-up, so the robot adds ${c.topupAdd.toFixed(1)} µL storage buffer to reach ${c.topupTotal} µL.`);
+    return { errors, warnings };
   }
 
   // ---- CSV parsing --------------------------------------------------------
@@ -869,6 +1071,13 @@ def run(protocol: protocol_api.ProtocolContext):
       };
     });
     return { rows, errors };
+  }
+
+  // The CSV block built into the template, used for the deck diagram before an upload.
+  function templateRows() {
+    const m = template.match(CSV_BLOCK_RE);
+    if (!m) return [];
+    return parseCsv(m[0].replace(/^[^"]*"""\s*/, "").replace(/\s*"""$/, "")).rows;
   }
 
   // ---- Validation (mirrors the checks in the protocol) --------------------
@@ -914,12 +1123,30 @@ def run(protocol: protocol_api.ProtocolContext):
   }
 
   // ---- Protocol generation ------------------------------------------------
+  // Python literal for a setting: keep floats as floats and counts as ints.
+  function pyNumber(name, raw) {
+    const p = ALL_PARAMS.find((q) => q.name === name);
+    const v = Number(raw);
+    if (p && p.int) return String(Math.round(v));
+    const s = String(v);
+    return (templateRaw(name) || "").includes(".") && !s.includes(".") ? s + ".0" : s;
+  }
+
   function buildProtocol(rows, fileName) {
+    let out = template;
+    const changes = [];
+    for (const [name, raw] of Object.entries(overrides)) {
+      const lit = pyNumber(name, raw);
+      changes.push(`#   ${name} = ${lit}  (default ${templateRaw(name)})`);
+      out = out.replace(constRe(name), (_, lhs) => lhs + lit);
+    }
     const csvBody = ["source_tube,concentration_mg_per_mL"]
       .concat(rows.map((r) => `${r.tube},${r.concRaw}`)).join("\n");
     const block = `ANTIBODY_STOCKS_CSV = """\n${csvBody}\n"""`;
-    const stamp = `# Generated by ot2_protocol_csv-importer.html from "${fileName.replace(/[\r\n]/g, " ")}" on ${new Date().toISOString().slice(0, 16).replace("T", " ")}\n`;
-    return template.replace(CSV_BLOCK_RE, () => stamp + block);
+    let stamp = `# Generated by ot2_protocol_csv-importer.html from "${fileName.replace(/[\r\n]/g, " ")}" on ${new Date().toISOString().slice(0, 16).replace("T", " ")}\n`;
+    stamp += changes.length ? `# Run settings changed from the template defaults:\n${changes.join("\n")}\n`
+                            : "# Run settings: template defaults.\n";
+    return out.replace(CSV_BLOCK_RE, () => stamp + block);
   }
 
   // ---- Rendering ----------------------------------------------------------
@@ -927,14 +1154,24 @@ def run(protocol: protocol_api.ProtocolContext):
     return s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
   }
   const fmt = (v) => (v == null ? "—" : v.toFixed(2));
+  const li = (cls, m) => `<li class="${cls}">${escapeHtml(m)}</li>`;
 
-  function render() {
+  function refresh() {
+    const p = checkParams();
+    $("paramMsgs").innerHTML = p.errors.map((m) => li("error", m)).concat(p.warnings.map((m) => li("warning", m))).join("");
+    renderParams();
+    render(p);
+    renderDeck(p);
+  }
+
+  function render(p) {
     if (!parsed) return;
     const { rows, parseErrors, fileName } = parsed;
     const { errors, warnings } = parseErrors.length ? { errors: parseErrors, warnings: [] } : validate(rows);
 
     $("reviewCard").classList.remove("hidden");
     $("outCard").classList.remove("hidden");
+    $("deckStep").textContent = "5";
 
     $("tbody").innerHTML = rows.map((r, i) => `
       <tr class="${r.status || ""}">
@@ -942,22 +1179,229 @@ def run(protocol: protocol_api.ProtocolContext):
         <td class="num">${escapeHtml(r.concRaw || "—")}</td><td class="num">${fmt(r.abVol)}</td><td class="num">${fmt(r.dilVol)}</td>
       </tr>`).join("");
 
-    const msgs = errors.map((m) => `<li class="error">${escapeHtml(m)}</li>`)
-      .concat(warnings.map((m) => `<li class="warning">${escapeHtml(m)}</li>`));
-    if (!errors.length) msgs.push(`<li class="ok">CSV is valid: ${rows.length} antibodies ready.</li>`);
+    const msgs = errors.map((m) => li("error", m)).concat(warnings.map((m) => li("warning", m)));
+    if (p.errors.length) msgs.push(li("error", "Fix the run settings in step 2 to generate the protocol."));
+    if (!errors.length) msgs.push(li("ok", `CSV is valid: ${rows.length} antibodies ready.`));
     $("msgs").innerHTML = msgs.join("");
 
     if (!CSV_BLOCK_RE.test(template)) {
-      $("msgs").innerHTML += `<li class="error">The protocol template has no ANTIBODY_STOCKS_CSV = """ ... """ block, so the CSV can't be inserted.</li>`;
+      $("msgs").innerHTML += li("error", 'The protocol template has no ANTIBODY_STOCKS_CSV = """ ... """ block, so the CSV can\'t be inserted.');
       generated = null;
     } else {
-      generated = errors.length ? null : buildProtocol(rows, fileName);
+      generated = errors.length || p.errors.length ? null : buildProtocol(rows, fileName);
     }
     $("downloadBtn").disabled = !generated;
     const m = generated && generated.match(/# Generated by[\s\S]*?ANTIBODY_STOCKS_CSV\s*=\s*"""[\s\S]*?"""/);
     $("preview").textContent = m ? m[0] : "Fix the errors above to generate the protocol.";
   }
 
+  // ---- Deck setup diagram -------------------------------------------------
+  const SLOT_W = 250, SLOT_H = 172, GAP = 12, PAD = 12;
+  function slotXY(n) {
+    const i = n - 1, col = i % 3, rowFromBottom = Math.floor(i / 3);
+    return [PAD + col * (SLOT_W + GAP), PAD + (3 - rowFromBottom) * (SLOT_H + GAP)];
+  }
+  const esc = (s) => escapeHtml(String(s));
+
+  // One well. kind: "fill" (load before the run), "dash" (filled during the run),
+  // "jit" (add when the robot pauses), or "empty".
+  function well(cx, cy, r, kind, colour, title) {
+    const t = title ? `<title>${esc(title)}</title>` : "";
+    if (kind === "fill") return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${colour}" stroke="rgba(0,0,0,.35)" stroke-width="1.2">${t}</circle>`;
+    if (kind === "dash") return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" stroke="${colour}" stroke-width="1.8" stroke-dasharray="3 2">${t}</circle>`;
+    if (kind === "jit") return `<g>${t}<circle cx="${cx}" cy="${cy}" r="${r + 3}" fill="none" stroke="#d9822b" stroke-width="2" stroke-dasharray="3 2"/>` +
+      `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${colour}" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/></g>`;
+    return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" stroke="#c3c8d2" stroke-width="1">${t}</circle>`;
+  }
+
+  // A rows x cols grid of wells inside a slot. spec(rowLetter, col) -> [kind, colour, title] or null.
+  function grid(x, y, w, h, rows, cols, spec, labels) {
+    const lx = labels ? 14 : 0, ty = labels ? 12 : 0;
+    const dx = (w - lx) / cols, dy = (h - ty) / rows;
+    const r = Math.min(dx, dy) * 0.36;
+    let s = "";
+    for (let c = 0; c < cols && labels; c++) s += `<text x="${x + lx + dx * (c + .5)}" y="${y + 9}" class="lbl" text-anchor="middle">${c + 1}</text>`;
+    for (let i = 0; i < rows; i++) {
+      const row = String.fromCharCode(65 + i);
+      if (labels) s += `<text x="${x + 4}" y="${y + ty + dy * (i + .5) + 3.5}" class="lbl">${row}</text>`;
+      for (let c = 0; c < cols; c++) {
+        const [kind, colour, title] = spec(row, c + 1) || ["empty", null, `${row}${c + 1}`];
+        s += well(x + lx + dx * (c + .5), y + ty + dy * (i + .5), r, kind, colour, title);
+      }
+    }
+    return s;
+  }
+
+  function slotBox(n, title, badge, body, opts = {}) {
+    const [x, y] = slotXY(n);
+    if (opts.unused) {
+      return `<rect x="${x}" y="${y}" width="${SLOT_W}" height="${SLOT_H}" rx="10" fill="none" stroke="#c3c8d2" stroke-dasharray="6 5"/>` +
+        `<text x="${x + SLOT_W / 2}" y="${y + SLOT_H / 2}" text-anchor="middle" class="big">${n}</text>` +
+        `<text x="${x + SLOT_W / 2}" y="${y + SLOT_H / 2 + 20}" text-anchor="middle" class="lbl">${esc(title)}</text>`;
+    }
+    const stroke = opts.stroke || "#9aa3b2";
+    let s = `<rect x="${x}" y="${y}" width="${SLOT_W}" height="${SLOT_H}" rx="10" fill="${opts.fill || "#fff"}" stroke="${stroke}" stroke-width="1.5"/>`;
+    s += `<text x="${x + 12}" y="${y + 21}" class="ttl">Slot ${n} · ${esc(title)}</text>`;
+    if (badge) {
+      const bw = 10 + badge.length * 6.6;
+      s += `<rect x="${x + SLOT_W - bw - 10}" y="${y + 8}" width="${bw}" height="19" rx="9.5" fill="#fff" stroke="${stroke}"/>` +
+        `<text x="${x + SLOT_W - bw / 2 - 10}" y="${y + 21.5}" text-anchor="middle" class="badge" fill="${stroke}">${esc(badge)}</text>`;
+    }
+    return s + body(x + 12, y + 32, SLOT_W - 24, SLOT_H - 42);
+  }
+
+  // Deck rows: the uploaded CSV if it parsed, else the template's example stocks.
+  function deckRows() {
+    if (parsed && !parsed.parseErrors.length) return { rows: parsed.rows, example: false };
+    return { rows: templateRows(), example: true };
+  }
+
+  function renderDeck(p) {
+    const c = constants();
+    const { rows, example } = deckRows();
+    validate(rows);  // fills abVol / dilVol / working with the current settings
+    $("deckNote").textContent = example
+      ? "Showing the template's example stocks. Upload your CSV in step 1 to see your own tube positions and volumes."
+      : `Showing the stocks from ${parsed.fileName}.`;
+
+    const byStock = {}, byWorking = {};
+    rows.forEach((r, i) => {
+      if (VALID_TUBE_RE.test(r.tube)) { byStock[r.tube] = [r, i]; byWorking[r.working] = [r, i]; }
+    });
+    const ab = (r, i) => `Ab${i + 1}`;
+    const tipRack = (label) => (x, y, w, h) => grid(x + 6, y + 4, w - 12, h - 8, 8, 12,
+      () => ["fill", "#e4e7ec", label], false);
+
+    let svg = "";
+    // Row 4: 10, 11, 12
+    svg += slotBox(10, "P20 tips", "20 µL", tipRack("20 µL tip (P20, left mount)"));
+    svg += slotBox(11, "P20 tips", "20 µL", tipRack("20 µL tip (P20, left mount)"));
+    const [tx, ty] = slotXY(12);
+    svg += `<rect x="${tx}" y="${ty}" width="${SLOT_W}" height="${SLOT_H}" rx="10" fill="#f3f5f8" stroke="#9aa3b2" stroke-dasharray="6 5"/>` +
+      `<text x="${tx + SLOT_W / 2}" y="${ty + SLOT_H / 2}" text-anchor="middle" class="big">TRASH</text>` +
+      `<text x="${tx + SLOT_W / 2}" y="${ty + SLOT_H / 2 + 20}" text-anchor="middle" class="lbl">Fixed trash (slot 12)</text>`;
+
+    // Row 3: 7, 8, 9
+    svg += slotBox(7, "PCR plate", "Temp module", (x, y, w, h) => grid(x, y, w, h, 8, 12, (row, col) => {
+      if (row === "A" && col === 1) return ["dash", COL.linker1, `A1 · Linker mix (${c.linkerTotal.toFixed(1)} µL, made in step 1)`];
+      if (row === "G") return ["dash", COL.qc, `G${col} · QC 1 (2 µL, step 3)`];
+      if (row === "H") return ["dash", COL.tn5_1, `H${col} · QC 2 (2 µL, step 4)`];
+      return null;
+    }, true), { stroke: "#1b7a8c", fill: "#f1fafb" });
+    svg += slotBox(8, "Unused", null, null, { unused: true });
+    svg += slotBox(9, "P1000 tips", "1000 µL", tipRack("1000 µL tip (P1000, right mount)"));
+
+    // Row 2: 4, 5, 6
+    svg += slotBox(4, "Unused", null, null, { unused: true });
+    svg += slotBox(5, "Unused", null, null, { unused: true });
+    svg += slotBox(6, "Reagents", "24 × 1.5 mL", (x, y, w, h) => grid(x, y, w, h, 4, 6, (row, col) => {
+      const pos = row + col;
+      if (pos === "A1") return ["fill", COL.diluent, "A1 · Water / diluent"];
+      if (pos === "A5") return ["fill", COL.linker1, "A5 · Linker 1"];
+      if (pos === "A6") return ["fill", COL.linker2, "A6 · Linker 2"];
+      if (row === "B") return ["fill", COL.storage, `${pos} · Storage buffer (1.5 mL)`];
+      if (pos === "C1") return ["dash", COL.mm, "C1 · Empty tube for the 20x master mix (step 5)"];
+      if (pos === "C5") return ["fill", COL.anneal, "C5 · Annealing buffer"];
+      if (pos === "C6") return ["fill", COL.glycerol, "C6 · 100% glycerol"];
+      return null;
+    }, true), { stroke: "#2b3a55" });
+
+    // Row 1: 1, 2, 3
+    svg += slotBox(1, "Antibodies", "4 °C module", (x, y, w, h) => grid(x, y, w, h, 4, 6, (row, col) => {
+      const pos = row + col;
+      if (byStock[pos]) {
+        const [r, i] = byStock[pos];
+        return ["fill", COL.stock, `${pos} · ${ab(r, i)} stock · ${r.concRaw} mg/mL · robot takes ${fmt(r.abVol)} µL`];
+      }
+      if (byWorking[pos]) {
+        const [r, i] = byWorking[pos];
+        return ["dash", COL.stock, `${pos} · ${ab(r, i)} working solution (empty tube): ${fmt(r.abVol)} µL stock + ${fmt(r.dilVol)} µL diluent`];
+      }
+      return null;
+    }, true), { stroke: "#1b7a8c", fill: "#f1fafb" });
+    svg += slotBox(2, "Unused", null, null, { unused: true });
+    svg += slotBox(3, "Work block", "Tn5 on ice", (x, y, w, h) => grid(x, y, w, h, 4, 6, (row, col) => {
+      const pos = row + col;
+      if (pos === "A1") return ["jit", COL.tn5_1, "A1 · Tn5-1: add at the step 4 pause (keep on ice until then)"];
+      if (pos === "A2") return ["jit", COL.tn5_2, "A2 · Tn5-2: add at the end-of-step-4 pause (keep on ice until then)"];
+      if (pos === "A3") return ["fill", COL.adapter, "A3 · Adapter mix"];
+      if (row === "C" || row === "D") return ["dash", COL.sample, `${pos} · MWCO filter tube, then recovered sample`];
+      return null;
+    }, true), { stroke: "#b8611a" });
+
+    const W = PAD * 2 + SLOT_W * 3 + GAP * 2, H = PAD * 2 + SLOT_H * 4 + GAP * 3;
+    $("deck").innerHTML =
+      `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="OT-2 deck layout for this run">
+        <style>
+          .ttl { font: 600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #1d2330; }
+          .lbl { font: 10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #5d6577; }
+          .badge { font: 600 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+          .big { font: 600 26px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #b4bac6; }
+        </style>
+        <rect x="0" y="0" width="${W}" height="${H}" rx="14" fill="#f3f5f8"/>
+        ${svg}
+      </svg>`;
+
+    const sw = (colour, cls = "") => `<span class="sw ${cls}" style="background:${colour};${cls === "dash" ? `border-color:${colour}` : ""}"></span>`;
+    $("legend").innerHTML = [
+      `<li class="sep">Load before the run</li>`,
+      `<li>${sw(COL.stock)} Antibody stocks</li>`,
+      `<li>${sw(COL.diluent)} Water / diluent</li>`,
+      `<li>${sw(COL.linker1)} Linker 1</li>`,
+      `<li>${sw(COL.linker2)} Linker 2</li>`,
+      `<li>${sw(COL.storage)} Storage buffer</li>`,
+      `<li>${sw(COL.anneal)} Annealing buffer</li>`,
+      `<li>${sw(COL.glycerol)} 100% glycerol</li>`,
+      `<li>${sw(COL.adapter)} Adapter mix</li>`,
+      `<li class="sep">Add when the robot pauses</li>`,
+      `<li>${sw(COL.tn5_1, "jit")} Tn5-1 (step 4)</li>`,
+      `<li>${sw(COL.tn5_2, "jit")} Tn5-2 (step 5)</li>`,
+      `<li class="sep">Empty; filled during the run</li>`,
+      `<li>${sw(COL.stock, "dash")} Working solutions</li>`,
+      `<li>${sw(COL.sample, "dash")} Filter / recovered tubes</li>`,
+      `<li>${sw(COL.mm, "dash")} Master mix tube</li>`,
+      `<li>${sw(COL.linker1, "dash")} Linker mix well</li>`,
+      `<li>${sw(COL.qc, "dash")} QC 1 (row G)</li>`,
+      `<li>${sw(COL.tn5_1, "dash")} QC 2 (row H)</li>`,
+    ].join("");
+
+    renderLoadTable(rows, c);
+  }
+
+  // Loading checklist. Load volumes match load_liquid() in the protocol;
+  // "uses" is computed from the CSV and the current settings.
+  function renderLoadTable(rows, c) {
+    const okRows = rows.filter((r) => r.abVol != null);
+    const dilUsed = okRows.reduce((s, r) => s + Math.max(r.dilVol, 0), 0) + 5.2;  // + 5.2 µL water for the master mix
+    const items = [
+      ["1", okRows.map((r) => r.tube).join(", ") || "A1–B6", "Antibody stocks (one per CSV row)",
+        okRows.length ? `${Math.min(...okRows.map((r) => r.abVol)).toFixed(2)}–${Math.max(...okRows.map((r) => r.abVol)).toFixed(2)} each` : "—", 50, "Before the run"],
+      ["1", okRows.map((r) => r.working).join(", ") || "C1–D6", "Empty tubes for the working solutions", "", "", "Before the run"],
+      ["6", "A1", "Water / diluent", dilUsed, 100, "Before the run"],
+      ["6", "A5", "Linker 1", c.linker1, 50, "Before the run"],
+      ["6", "A6", "Linker 2", c.linker2, 10, "Before the run"],
+      ["6", "B1–B6", "Storage buffer (each tube serves 2 samples)", 2 * c.topupAdd, 1500, "Before the run"],
+      ["6", "C1", "Empty tube for the 20x master mix", "", "", "Before the run"],
+      ["6", "C5", "Annealing buffer", 110, 120, "Before the run"],
+      ["6", "C6", "100% glycerol", 252, 260, "Before the run"],
+      ["3", "A3", "Adapter mix", 71.2, 80, "Before the run"],
+      ["3", "C1–D6", "MWCO filter tubes (empty)", "", "", "Before the run"],
+      ["7", "—", "Bio-Rad 96-well PCR plate (empty)", "", "", "Before the run"],
+      ["9, 10, 11", "—", "Full tip racks: P1000 (9), P20 (10, 11)", "", "", "Before the run"],
+      ["3", "C1–D6", "Recovered samples after the spin (~15 µL each)", "", "", "Step 3 pause"],
+      ["3", "A1", "Tn5-1 (keep on ice until then)", 12 * c.tn5, 20, "Step 4 pause"],
+      ["3", "A2", "Tn5-2 (keep on ice until then)", 44.6, 50, "End of step 4"],
+    ];
+    const num = (v) => (typeof v === "number" ? v.toFixed(1).replace(/\.0$/, "") : v);
+    $("loadBody").innerHTML = items.map(([slot, pos, what, uses, load, when]) => {
+      const over = typeof uses === "number" && typeof load === "number" && uses > load;
+      return `<tr><td>${esc(slot)}</td><td>${esc(pos)}</td><td>${esc(what)}</td>
+        <td class="num">${over ? `<span class="over" title="More than the load volume">${esc(num(uses))}</span>` : esc(num(uses))}</td>
+        <td class="num">${esc(num(load))}</td><td class="when">${esc(when)}</td></tr>`;
+    }).join("");
+  }
+
+  // ---- File handling ------------------------------------------------------
   function loadCsvFile(file) {
     if (!file) return;
     const reader = new FileReader();
@@ -967,7 +1411,7 @@ def run(protocol: protocol_api.ProtocolContext):
       $("fileName").textContent = "Loaded: " + file.name;
       const base = file.name.replace(/\.[^.]+$/, "").replace(/[^\w.-]+/g, "_");
       $("outName").value = `protocol_${base}.py`;
-      render();
+      refresh();
     };
     reader.readAsText(file);
   }
@@ -1003,6 +1447,8 @@ def run(protocol: protocol_api.ProtocolContext):
     download("antibody_stocks_example.csv", body.trim() + "\n", "text/csv");
   });
 
+  $("resetBtn").addEventListener("click", () => { renderFields(); refresh(); });
+
   $("tplInput").addEventListener("change", (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -1014,9 +1460,9 @@ def run(protocol: protocol_api.ProtocolContext):
       }
       template = reader.result;
       templateName = file.name;
-      $("tplStatus").textContent = `Using ${file.name}.`;
-      renderParams();
-      render();
+      $("tplStatus").textContent = `Using ${file.name}. Run settings were reset to its defaults.`;
+      renderFields();
+      refresh();
     };
     reader.readAsText(file);
   });
@@ -1024,7 +1470,8 @@ def run(protocol: protocol_api.ProtocolContext):
   if (!template.trim()) {
     $("params").innerHTML = `<ul class="msgs"><li class="error">No built-in protocol template. Run <code>python ot2_protocol_html-updater.py</code>, or choose a template under "Advanced".</li></ul>`;
   } else {
-    renderParams();
+    renderFields();
+    refresh();
   }
 })();
 </script>

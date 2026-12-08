@@ -85,7 +85,8 @@ LINKER_UL_PER_UG_ANTIBODY = 1.0
 LINKER_OVERAGE = 1.1
 
 # Step 3: top-up, MWCO transfer and QC
-SAMPLE_VOL_UL = 10.0                          # antibody + linker in each tube
+# antibody + linker in each tube (7 + 3 = 10 µL by default)
+SAMPLE_VOL_UL = ANTIBODY_WORKING_UL + ANTIBODY_WORKING_UG * LINKER_UL_PER_UG_ANTIBODY
 TOPUP_TOTAL_UL = 500.0                        # volume loaded onto each filter
 TOPUP_ADD_UL = TOPUP_TOTAL_UL - SAMPLE_VOL_UL  # storage buffer added per tube
 QC_ALIQUOT_UL = 2.0                           # QC sample taken after steps 3 and 4
@@ -512,7 +513,7 @@ def run(protocol: protocol_api.ProtocolContext):
 
     # 4. Conjugate Linker 2 to Tn5 enzyme =====================================
     heat_plus_cold_block.set_temperature(ROOM_TEMP_C)
-    protocol.comment("STEP 4: Adding 0.88 µL Tn5 enzyme 1 to each sample")
+    protocol.comment(f"STEP 4: Adding {TN5_VOL_UL} µL Tn5 enzyme 1 to each sample")
 
     # MANUAL: load the Tn5-1 tube
     protocol.pause(

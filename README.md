@@ -48,12 +48,14 @@ The robot does the pipetting. Steps it can't do, such as incubation, UV crosslin
 
 1. Open `ot2_protocol_csv-importer.html` in a browser. It works offline and needs no server.
 2. Upload a CSV of your antibody stocks. Use **Download example CSV** if you need a template.
-3. Check the review table, which lists the antibody and diluent volume for each tube, along with any errors or warnings.
-4. Download the generated `.py` file. Simulate it if you want to check it first:
+3. Optionally, adjust the run settings: antibody amount per sample, working volume, linker overage, Tn5-1 volume, tip heights (including the slot 3 work-block offset), flow rates and mix repetitions. Each setting shows its default, and settings that would break the run are blocked. Changed settings are listed at the top of the generated file.
+4. Check the review table, which lists the antibody and diluent volume for each tube, along with any errors or warnings.
+5. Download the generated `.py` file. Simulate it if you want to check it first:
    ```bash
    opentrons_simulate protocol_<name>.py
    ```
    Then upload it in the Opentrons App.
+6. Set up the deck using the **Deck setup** section. Its diagram and loading checklist update with your CSV and settings. Hover over a well for details.
 
 ### CSV format
 
