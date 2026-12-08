@@ -95,7 +95,7 @@ B6,2.1
 
 <img width="1267" height="846" alt="figure_3_csv_portal" src="https://github.com/user-attachments/assets/f1d2ace9-c0db-45a0-addd-39bd93d0d195" />
 
-<p align="center"><em>Figure 3. CSV upload protal</em></p>
+<p align="center"><em>Figure 2. CSV upload protal</em></p>
 
 **Reagents:** antibody stocks, antibody block A1-A6 and B1-B6; water/diluent, reagent block A1.
 
