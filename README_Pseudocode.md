@@ -93,7 +93,7 @@ B5,2
 B6,2.1
 ```
 
-<img width="1267" height="846" alt="figure_3_csv_portal" src="https://github.com/user-attachments/assets/f1d2ace9-c0db-45a0-addd-39bd93d0d195" />
+<p align="center"><img width="2628" height="5983" alt="interface_overview" src="https://github.com/user-attachments/assets/a0ad7363-712a-40d1-9528-4171d7ea3df6" />
 
 <p align="center"><em>Figure 2. CSV upload protal</em></p>
 
