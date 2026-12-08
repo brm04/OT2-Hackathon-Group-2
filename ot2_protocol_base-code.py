@@ -330,8 +330,8 @@ def run(protocol: protocol_api.ProtocolContext):
     for i in range(len(tube_coordinates)):
         if diluent_volumes[i] <= 0:  # stock already at working concentration
             continue
-        p20.aspirate(diluent_volumes[i], diluent)
-        p20.dispense(diluent_volumes[i], working_tubes[i])
+        p20.aspirate(diluent_volumes[i], diluent, rate=7)
+        p20.dispense(diluent_volumes[i], working_tubes[i], rate=1)
         p20.blow_out()
         p20.touch_tip(speed=35)
     p20.drop_tip()
@@ -339,8 +339,8 @@ def run(protocol: protocol_api.ProtocolContext):
     # Then the antibody stock, with a fresh tip per antibody
     for i in range(len(tube_coordinates)):
         p20.pick_up_tip()
-        p20.aspirate(ab_volumes[i], stock_tubes[i])
-        p20.dispense(ab_volumes[i], working_tubes[i])
+        p20.aspirate(ab_volumes[i], stock_tubes[i], rate=7)
+        p20.dispense(ab_volumes[i], working_tubes[i], rate=1)
         p20.blow_out()
         p20.touch_tip(speed=35)
         # mix volume must stay below the 7 µL in the tube or the tip pulls air
@@ -365,6 +365,7 @@ def run(protocol: protocol_api.ProtocolContext):
 
     p20.pick_up_tip()
     for _ in range(int(n_chunks_l1)):
+        
         p20.aspirate(chunk_l1, linker1)
         # dispense against the well wall, just off-centre
         dispense_loc = linker_mix.bottom(z=1.0).move(types.Point(x=1.0, y=0, z=0))
